@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060908">
+<title>HoloStore — Katalog Digital</title>
+<meta name="description" content="Jelajahi katalog produk digital dan tampilan hologram HoloStore.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=1">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h2l2.7 12.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6L22 7H5.1"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 12h16M4 6h16M4 18h16"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2-1.2.5-2 2-2 3.8M14 14.7V17c0 .6.5 1 1 1.2 1.2.5 2 2 2 3.8M18 2H6v7a6 6 0 0 0 12 0z"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol><symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.4 11-9.2 9.2a6 6 0 0 1-8.5-8.5l8.6-8.6A4 4 0 1 1 18 8.8l-8.6 8.6a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol><symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8zM5 19V5"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8zM19 5v14"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4M12 17h.01"/></symbol><symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol><symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol><symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V7M17 16v-8"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><path d="M13 5v2M13 17v2M13 11v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.8-1.7l9.6-10.4a.5.5 0 0 1 .9.4l-1.9 6a1 1 0 0 0 .9 1.4H20a1 1 0 0 1 .8 1.7l-9.6 10.4a.5.5 0 0 1-.9-.4l1.9-6a1 1 0 0 0-.9-1.4z"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M11 3 8 9l4 13 4-13-3-6M2 9h20"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.6 3.2a.5.5 0 0 1 .8 0l3.3 4.7a1 1 0 0 0 1.5.2L21 4.9a.5.5 0 0 1 .8.5l-2.1 11.3a1 1 0 0 1-1 .8H5.3a1 1 0 0 1-1-.8L2.2 5.4a.5.5 0 0 1 .8-.5l3.8 3.2a1 1 0 0 0 1.5-.2z"/><path d="M5 21h14"/></symbol></defs></svg>
+
+<!-- MAINTENANCE OVERLAY -->
+<div id="maintenanceScreen" style="display:none;position:fixed;inset:0;background:#050f0a;z-index:99999;align-items:center;justify-content:center;padding:24px;text-align:center;">
+  <div style="max-width:400px;">
+    <div style="font-size:72px;margin-bottom:20px;color:#fbbf24;line-height:1"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></div>
+    <h1 id="maintenanceTitleShow" style="font-size:24px;font-weight:800;color:#ecfdf5;margin-bottom:12px;letter-spacing:-.02em;">SEDANG MAINTENANCE</h1>
+    <p id="maintenanceMsgShow" style="font-size:14px;color:#a7c9b8;line-height:1.7;margin-bottom:14px;">Kami sedang melakukan perbaikan. Mohon kembali lagi nanti ya!</p>
+    <p id="maintenanceEtaShow" style="font-size:12.5px;color:#6ee7b7;font-weight:700;margin-bottom:24px;display:none;"></p>
+    <a href="https://t.me/ciljiehxit" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:12px 22px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> Hubungi Admin</a>
+  </div>
+</div>
+
+<!-- BLOCKED SCREEN -->
+<div id="blockedScreen" style="display:none;position:fixed;inset:0;background:#050f0a;z-index:99999;align-items:center;justify-content:center;padding:24px;text-align:center;">
+  <div style="max-width:440px;">
+    <div style="font-size:72px;margin-bottom:20px;color:#ef4444;line-height:1"><svg class="ico" aria-hidden="true"><use href="#i-ban"/></svg></div>
+    <h1 style="font-size:24px;font-weight:800;color:#ef4444;margin-bottom:12px;letter-spacing:-.02em;">AKSES DIBLOKIR</h1>
+    <p id="blockedMsg" style="font-size:14px;color:#a7c9b8;line-height:1.7;margin-bottom:14px;">Kamu telah diblokir dari website ini.</p>
+    <p id="blockedReason" style="font-size:12.5px;color:#f87171;font-weight:700;margin-bottom:14px;padding:12px;background:rgba(239,68,68,.1);border-radius:10px;border:1px solid rgba(239,68,68,.3);display:none;"></p>
+    <div id="blockedTimerBox" style="margin-bottom:20px;padding:14px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:10px;display:none;">
+      <div style="font-size:10px;font-weight:700;color:#fbbf24;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px;"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg> SISA WAKTU BLOKIR</div>
+      <div id="blockedTimer" style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:#fbbf24;letter-spacing:.04em;">00:00:00</div>
+      <div id="blockedUntil" style="font-size:11px;color:#a7c9b8;margin-top:6px;">Otomatis dibuka: -</div>
+    </div>
+    <div id="blockedPermanent" style="margin-bottom:20px;padding:12px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:10px;display:none;">
+      <div style="font-size:12px;color:#f87171;font-weight:700;"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> BLOKIR PERMANEN</div>
+      <div style="font-size:11.5px;color:#a7c9b8;margin-top:4px;">Hubungi admin untuk mengajukan banding.</div>
+    </div>
+    <p style="font-size:12px;color:#5f8a75;margin-bottom:20px;">Blocking berdasarkan device fingerprint.<br>Ganti nama atau clear cache tidak akan membantu.</p>
+    <a href="https://t.me/ciljiehxit" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:12px 22px;background:rgba(255,255,255,.06);color:#a7c9b8;border-radius:12px;font-weight:700;text-decoration:none;font-size:13px;border:1px solid rgba(255,255,255,.15);"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> Ajukan Banding</a>
+  </div>
+</div>
+
+<!-- NOTIFIKASI POPUP -->
+<div id="broadcastOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);z-index:99997;align-items:center;justify-content:center;padding:20px;">
+  <div id="broadcastCard" style="width:100%;max-width:400px;background:linear-gradient(145deg,#0c1f15,#112b1e);border-radius:20px;padding:24px 22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.9);position:relative;transform:scale(.9);opacity:0;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s ease;border:1px solid rgba(52,211,153,0.3);">
+    <button id="broadcastClose" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#a7c9b8;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <div style="text-align:center;margin-bottom:18px;">
+      <div id="broadcastIcon" style="width:72px;height:72px;border-radius:22px;background:linear-gradient(135deg,#10b981,#059669);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 14px;color:#fff"><svg class="ico" aria-hidden="true"><use href="#i-mega"/></svg></div>
+      <div id="broadcastTag" style="font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#6ee7b7;text-transform:uppercase;margin-bottom:8px;">NOTIFIKASI</div>
+      <h2 id="broadcastTitle" style="font-size:19px;font-weight:800;color:#ecfdf5;letter-spacing:-.02em;margin-bottom:10px;line-height:1.3;">Judul Notifikasi</h2>
+      <p id="broadcastMsg" style="font-size:13.5px;color:#a7c9b8;line-height:1.65;white-space:pre-wrap;word-wrap:break-word;">Pesan notifikasi</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button id="broadcastDismiss" style="flex:1;padding:12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#a7c9b8;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;">Tutup</button>
+      <a id="broadcastCta" href="#" target="_blank" rel="noopener" style="display:none;flex:1.5;padding:12px;border-radius:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;text-decoration:none;text-align:center;">Buka Link</a>
+    </div>
+    <div style="height:3px;background:rgba(255,255,255,.08);border-radius:100px;margin-top:18px;overflow:hidden;">
+      <div id="broadcastProgress" style="height:100%;background:linear-gradient(90deg,#10b981,#34d399);width:100%;border-radius:100px;transition:width linear;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="auth-overlay" id="authOverlay" aria-modal="true" role="dialog" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <button class="auth-close" id="authClose" type="button" aria-label="Tutup">×</button>
+    <div class="auth-mark">H</div>
+    <div class="auth-kicker">HOLOSTORE ACCOUNT</div>
+    <h2 id="authTitle">Masuk untuk membeli</h2>
+    <p class="auth-desc" id="authDesc">Gunakan email dan password akun HoloStore kamu.</p>
+    <form id="customerAuthForm" autocomplete="on">
+      <label class="auth-label" for="authEmail">EMAIL</label>
+      <input class="auth-input" id="authEmail" name="email" type="email" placeholder="nama@email.com" autocomplete="email" required>
+      <label class="auth-label" for="authPassword">PASSWORD</label>
+      <input class="auth-input" id="authPassword" name="password" type="password" placeholder="Minimal 6 karakter" minlength="6" autocomplete="current-password" required>
+      <div class="auth-error" id="authMessage" role="status" aria-live="polite"></div>
+      <button class="auth-submit" id="authSubmit" type="submit">MASUK</button>
+    </form>
+    <div class="auth-switch"><span id="authSwitchText">Belum punya akun?</span> <button id="authSwitch" type="button">Daftar</button></div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="container">
+      <div class="nav">
+        <div class="nav-left">
+          <div class="menu-btn" id="menuBtn"><div class="menu-icon"><span></span><span></span><span></span></div></div>
+          <div class="logo" id="logoHome"><div class="logo-icon"><svg class="ico" aria-hidden="true"><use href="#i-gem"/></svg></div><span>HOLOSTORE</span></div>
+        </div>
+        <div class="nav-actions">
+          <button class="notif-btn" id="notifBtn" title="Notifikasi"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg><span class="notif-badge danger" id="notifBadge">0</span></button>
+          <div class="cart-btn" id="cartBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg><div class="cart-badge" id="cartBadge">0</div></div>
+          <div class="user-chip"><div class="avatar" id="userAvatar">R</div><div class="name" id="userName">Rizky</div></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="page active" id="page-home">
+    <div class="container">
+      <section class="hero">
+        <div class="hero-eyebrow">KATALOG DIGITAL · HOLOGRAMSTORE</div>
+        <div class="hero-greet"><span>Halo, <strong id="greetName">Rizky</strong>.</span></div>
+        <h1>Detail visual yang<br><span class="highlight">punya karakter.</span></h1>
+        <p>Jelajahi pilihan tampilan hologram dan produk digital HoloStore untuk Free Fire.</p>
+      </section>
+      <section class="section">
+        <div class="section-header"><h2 class="section-title">PILIH <span>PRODUK</span> KAMU</h2><p class="section-desc">Klik detail atau langsung tambah ke keranjang</p></div>
+        <div class="products-grid" id="productsGrid"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="page" id="page-notifs">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromNotifs">← KEMBALI</a>
+      <div class="testi-header"><h2><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> NOTIFIKASI</h2><p>Semua pengumuman & promo dari admin</p></div>
+      <div id="notifList"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-product">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromProduct">← KEMBALI</a>
+      <div class="product-detail">
+        <div class="pd-icon empty" id="pd-icon"></div>
+        <div class="pd-header"><div class="pd-title-wrap"><h2 class="pd-name" id="pd-name">Hologram Senjata</h2><span class="pd-tag" id="pd-tag">Premium</span></div></div>
+        <div class="pd-desc" id="pd-desc"></div>
+        <div class="pd-features"><div class="pd-features-title"><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg> KEUNGGULAN</div><div id="pd-features-list"></div></div>
+        <div class="pd-price-box"><div><div class="pd-price-label">HARGA</div><div class="pd-price-value">Rp <span id="pd-price">20.000</span></div></div><div style="font-size:26px;"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg></div></div>
+        <div class="pd-actions"><button class="btn btn-outline" id="btnAddCartDetail"><span><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg></span><span>KERANJANG</span></button><button class="btn btn-primary" id="btnOrderNow"><span><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg></span><span>ORDER NOW</span></button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-cart">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromCart">← LANJUT BELANJA</a>
+      <div class="cart-header"><h2><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg> KERANJANG</h2><p>Produk yang siap kamu checkout</p></div>
+      <div class="cart-list" id="cartList"></div>
+      <div id="cartSummaryWrap"><div class="cart-summary-box"><div class="cart-summary-row"><span>Total Item</span><span id="cartTotalItems">0 item</span></div><div class="cart-summary-row"><span>Total Bayar</span><span>Rp <span id="cartTotalPrice">0</span></span></div></div><div class="cart-actions"><button class="btn btn-outline" id="btnContinueShopping">LANJUT</button><button class="btn btn-primary" id="btnCheckout"><span>✓</span><span>CHECKOUT</span></button></div></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-testimoni">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromTesti">← KEMBALI</a>
+      <div class="testi-header"><h2>Top Pembeli</h2><p>Ringkasan transaksi bulan ini</p><div class="month-badge" id="monthBadge"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Loading...</div></div>
+      <div class="testi-stats"><div class="testi-stat"><div class="testi-stat-value" id="statPembeli">0</div><div class="testi-stat-label">Pembeli</div></div><div class="testi-stat"><div class="testi-stat-value" id="statTransaksi">0</div><div class="testi-stat-label">Transaksi</div></div><div class="testi-stat"><div class="testi-stat-value" id="statTotal">Rp 0</div><div class="testi-stat-label">Total</div></div></div>
+      <div class="testi-list" id="testiList"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-freecenter">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromFree">← KEMBALI</a>
+      <div class="free-hero"><div class="free-kicker" style="margin-bottom:12px;">KONTEN PILIHAN ADMIN</div><h2>PUSAT <span>FREE</span></h2><p>Kumpulan item, link, dan bonus gratis dari admin</p></div>
+      <div class="free-grid" id="freeList"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-chat">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromChat">← KEMBALI</a>
+      <div class="chat-wrap">
+        <div class="chat-head">
+          <div class="chat-head-avatar"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></div>
+          <div class="chat-head-info">
+            <div class="chat-head-name">Customer Service</div>
+            <div class="chat-head-status"><span class="chat-online-dot"></span><span>Agen online 24 jam</span></div>
+          </div>
+        </div>
+        <div class="chat-body" id="chatBody">
+          <div class="chat-welcome" id="chatWelcome">
+            <div class="chat-welcome-icon"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></div>
+            <div class="chat-welcome-title">Halo! Ada yang bisa dibantu?</div>
+            <div class="chat-welcome-desc">Tanyakan detail produk atau sampaikan kebutuhan pesananmu.</div>
+          </div>
+        </div>
+        <div class="chat-preview" id="chatPreview">
+          <div class="chat-preview-inner">
+            <img id="chatPreviewImg" alt="preview">
+            <button class="chat-preview-remove" id="chatPreviewRemove" type="button"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="chat-preview-info" id="chatPreviewInfo">Foto siap dikirim</div>
+        </div>
+        <div class="chat-input-bar">
+          <button class="chat-attach-btn" id="chatAttachBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-clip"/></svg></button>
+          <input type="file" id="chatFileInput" accept="image/*" hidden>
+          <textarea class="chat-input" id="chatInput" placeholder="Ketik pesan..." rows="1" maxlength="500"></textarea>
+          <button class="chat-send-btn" id="chatSendBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
+        </div>
+        <div class="chat-uploading" id="chatUploading"><div class="spinner"></div><div class="chat-uploading-text">Mengirim foto...</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="page" id="page-cekhorder">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromCekOrder">← KEMBALI</a>
+      <div class="testi-header"><h2><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg> CEK STATUS PESANAN</h2><p>Masukkan kode order & email</p></div>
+      <div class="order-search-box">
+        <input type="text" id="searchOrderId" placeholder="Kode order" maxlength="30">
+        <input type="email" id="searchOrderEmail" placeholder="Email checkout">
+        <button class="btn btn-primary" id="btnSearchOrder" type="button"><span><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></span><span>CEK STATUS</span></button>
+      </div>
+      <div id="searchResult"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-history">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromHistory">← KEMBALI</a>
+      <div class="testi-header"><h2><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> RIWAYAT PEMBELIAN</h2><p>Semua pesanan kamu</p></div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-wishlist">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromWishlist">← KEMBALI</a>
+      <div class="testi-header"><h2><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg> WISHLIST SAYA</h2></div>
+      <div class="products-grid" id="wishlistGrid"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-referral">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromReferral">← KEMBALI</a>
+      <div class="testi-header"><h2><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> AJAK TEMAN</h2><p>Bagikan kode, dapat Rp 1.000 tiap teman beli</p></div>
+      <div class="ref-hero">
+        <div class="ref-balance-lbl"><svg class="ico" aria-hidden="true"><use href="#i-gem"/></svg> SALDO REWARD KAMU</div>
+        <div class="ref-balance-val">Rp <span id="myRefBalance">0</span></div>
+        <div class="ref-balance-desc">Otomatis dipakai jadi potongan saat checkout</div>
+      </div>
+      <div class="ref-code-box">
+        <div class="ref-code-lbl"><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg> KODE REFERRAL KAMU</div>
+        <div class="ref-code-val" id="myRefCode">-</div>
+        <button class="copy-btn" id="btnCopyRefCode" type="button">COPY KODE</button>
+      </div>
+      <div class="ref-share-grid">
+        <button class="ref-share-btn wa" id="shareWa" type="button"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> WhatsApp</button>
+        <button class="ref-share-btn tg" id="shareTg" type="button"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg> Telegram</button>
+        <button class="ref-share-btn copy" id="shareCopy" type="button"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> Copy Link</button>
+        <button class="ref-share-btn native" id="shareNative" type="button"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> Share</button>
+      </div>
+      <div class="ref-info-box">
+        <div class="ref-info-title"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg> CARA KERJA</div>
+        <div class="ref-step"><div class="ref-step-num">1</div><div>Bagikan kode ke teman</div></div>        <div class="ref-step"><div class="ref-step-num">2</div><div>Teman pakai kode (diskon Rp 5.000)</div></div>
+        <div class="ref-step"><div class="ref-step-num">3</div><div>Kamu dapat Rp 1.000 tiap teman beli</div></div>
+        <div class="ref-step"><div class="ref-step-num">4</div><div>Saldo otomatis jadi potongan checkout</div></div>
+      </div>
+      <div class="ref-history-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> RIWAYAT REFERRAL KAMU</div>
+      <div id="refHistoryList"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-payment">
+    <div class="container">
+      <button class="back-btn" id="backFromPayment">← KEMBALI</button>
+      <div class="order-container">
+        <div class="order-header"><h3><svg class="ico" aria-hidden="true"><use href="#i-card"/></svg> KONFIRMASI PESANAN</h3><p>Isi email Gmail & pilih metode pembayaran</p></div>
+        <div class="pay-summary">
+          <div class="pay-summary-row"><span>Atas Nama</span><strong id="payUserName">-</strong></div>
+          <div class="pay-summary-row"><span>Produk</span><strong id="pay-product-name">-</strong></div>
+          <div class="pay-summary-row"><span>Subtotal</span><span>Rp <span id="paySubtotal">20.000</span></span></div>
+          <div class="pay-summary-row discount-row hidden" id="payDiscountRow"><span><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg> Voucher</span><span>− Rp <span id="payDiscount">0</span></span></div>
+          <div class="pay-summary-row discount-row hidden" id="payReferralRow"><span><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Referral</span><span>− Rp <span id="payReferral">0</span></span></div>
+          <div class="pay-summary-row discount-row hidden" id="payBalanceRow"><span><svg class="ico" aria-hidden="true"><use href="#i-gem"/></svg> Saldo</span><span>− Rp <span id="payBalance">0</span></span></div>
+          <div class="pay-summary-row"><span>Total Bayar</span><span>Rp <span id="pay-price">20.000</span></span></div>
+        </div>
+        <div class="email-section">
+          <label class="form-label"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> EMAIL KAMU (wajib @gmail.com)</label>
+          <input type="email" class="email-input" id="buyerEmail" placeholder="nama@gmail.com">
+          <p style="font-size:11px;color:var(--text-3);margin-top:8px;"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Produk akan dikirim ke email ini setelah pembayaran dikonfirmasi.</p>
+        </div>
+        <div class="voucher-section">
+          <label class="form-label"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> KODE REFERRAL TEMAN</label>
+          <div class="voucher-input-wrap"><input type="text" class="voucher-input" id="referralInput" placeholder="Kode referral..." maxlength="20"><button class="voucher-btn" id="referralBtn" type="button">PAKAI</button></div>
+          <div class="voucher-info" id="referralInfo"></div>
+        </div>
+        <div class="voucher-section">
+          <label class="form-label"><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg> KODE VOUCHER</label>
+          <div class="voucher-input-wrap"><input type="text" class="voucher-input" id="voucherInput" placeholder="Kode voucher..." maxlength="20"><button class="voucher-btn" id="voucherBtn" type="button">PAKAI</button></div>
+          <div class="voucher-info" id="voucherInfo"></div>
+        </div>
+        <div style="margin-bottom:18px;">
+          <label class="form-label"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg> METODE PEMBAYARAN</label>
+          <div class="payment-list">
+            <div class="payment-item" data-pm="DANA" data-number="083863514876"><div class="payment-radio"></div><div class="payment-icon">DA</div><div><div class="payment-name">DANA</div><div class="payment-sub">Transfer ke nomor DANA</div></div></div>
+            <div class="payment-item" data-pm="OVO" data-number="083863514876"><div class="payment-radio"></div><div class="payment-icon">OV</div><div><div class="payment-name">OVO</div><div class="payment-sub">Transfer ke nomor OVO</div></div></div>
+            <div class="payment-item" data-pm="GoPay" data-number="083863514876"><div class="payment-radio"></div><div class="payment-icon">GP</div><div><div class="payment-name">GoPay</div><div class="payment-sub">Transfer ke nomor GoPay</div></div></div>
+          </div>
+          <div class="pay-detail-box" id="payDetailBox">
+            <div class="pay-detail-title" id="payDetailTitle">Nomor Tujuan Transfer</div>
+            <div class="pay-number-wrap"><div class="pay-number" id="payNumber">083863514876</div><button class="copy-btn" id="btnCopy" type="button">COPY</button></div>
+            <p class="pay-note">Transfer <strong>Rp <span id="payDetailAmount">20.000</span></strong> dulu. Upload bukti & klik SUKSEK BAYAR.</p>
+          </div>
+        </div>
+        <div class="proof-section">
+          <label class="form-label"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg> BUKTI PEMBAYARAN</label>
+          <div class="drop-zone" id="proofDropZone"><div class="drop-title">UPLOAD BUKTI</div><div class="drop-desc">Screenshot transfer kamu<br>JPG / PNG — max 5MB</div><input type="file" id="proofFileInput" accept="image/*" hidden></div>
+          <div class="file-preview" id="proofFilePreview" style="display:none;"><img id="proofPreviewImg" alt="preview"><div class="file-preview-info"><div class="file-preview-name" id="proofFileName">-</div><div class="file-preview-size" id="proofFileSize">-</div></div><button class="file-remove-btn" id="btnRemoveProof" type="button"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+        </div>
+        <button class="btn btn-primary" id="btnSuccess"><span>✓</span><span>SUKSEK BAYAR</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-pending">
+    <div class="container">
+      <div style="text-align:center;padding:10px 0;">
+        <div class="pending-icon-big"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></div>
+        <h2 class="pending-title">MENUNGGU KONFIRMASI</h2>
+        <p class="pending-desc">Pesanan + bukti sudah dikirim ke admin.</p>
+        <div class="pending-code"><div class="pending-code-label">KODE ORDER</div><div class="pending-code-value" id="pendingOrderId">HS-000</div></div>
+        <div class="pending-status-row"><div class="live-dot"></div><span>Menunggu konfirmasi...</span></div>
+        <div class="order-detail-box"><div class="detail-row"><span>Nama:</span><strong id="pend-nama">-</strong></div><div class="detail-row"><span>Email:</span><strong id="pend-email">-</strong></div><div class="detail-row"><span>Produk:</span><strong id="pend-produk">-</strong></div><div class="detail-row"><span>Metode:</span><strong id="pend-metode">-</strong></div><div class="detail-row"><span>Total:</span><strong>Rp <span id="pend-price">20.000</span></strong></div></div>
+        <div class="pending-actions"><button class="btn btn-outline" id="btnCheckStatus"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> CEK STATUS</button><a class="btn btn-primary" id="pendingTgBtn" href="https://t.me/ciljiehxit" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> CHAT ADMIN</a></div>
+        <p class="pending-note" id="pendingNote">Status otomatis berubah setelah admin konfirmasi.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-success">
+    <div class="container">
+      <div class="success-wrap">
+        <div class="success-icon-big">✓</div>
+        <h2 class="success-title">PEMBAYARAN BERHASIL!</h2>
+        <p class="success-desc">Terima kasih, <strong id="succThanksName">Kamu</strong>! Email pesanan: <strong id="succ-email-show" style="color:var(--accent-3);">-</strong></p>
+        <a href="https://t.me/ciljiehxit" class="telegram-btn" id="telegramBtn" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg> KONFIRMASI TELEGRAM</a>
+        <div class="order-detail-box"><div class="detail-row"><span>Nama:</span><strong id="succ-nama">-</strong></div><div class="detail-row"><span>Email:</span><strong id="succ-email">-</strong></div><div class="detail-row"><span>Produk:</span><strong id="succ-produk">-</strong></div><div class="detail-row"><span>Metode:</span><strong id="succ-metode">-</strong></div><div class="detail-row"><span>Total:</span><strong>Rp <span id="succ-price">20.000</span></strong></div></div>
+        <div id="bebasUploadWrap" style="display:none;margin-top:18px;max-width:420px;margin-left:auto;margin-right:auto;"><button class="btn btn-primary" id="btnGoUpload"><span><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg></span><span>UPLOAD FOTO REQUEST</span></button></div>
+        <button class="back-btn" id="backToHome" style="margin-top:16px;">← KEMBALI</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-bebasrequest">
+    <div class="container">
+      <a href="#" class="back-btn" id="backFromBebas">← KEMBALI</a>
+      <div class="order-container">
+        <div class="order-header"><h3><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> UPLOAD FOTO REQUEST</h3><p>Pembayaran sudah dikonfirmasi ✓</p></div>
+        <div class="pay-summary" style="margin-bottom:16px;"><div class="pay-summary-row"><span>Kode Order</span><strong id="bebasOrderCode">-</strong></div><div class="pay-summary-row"><span>Status</span><span style="color:#4ade80;font-weight:800;">✓ Terkonfirmasi</span></div></div>
+        <div class="br-benefits"><div class="br-benefit"><div class="br-benefit-check">✓</div><span>Bebas request desain</span></div><div class="br-benefit"><div class="br-benefit-check">✓</div><span>Bebas request warna</span></div><div class="br-benefit"><div class="br-benefit-check">✓</div><span>Permintaan tampilan sesuai detail pesanan</span></div><div class="br-benefit"><div class="br-benefit-check">✓</div><span>Detail kompatibilitas dikonfirmasi admin</span></div><div class="br-benefit"><div class="br-benefit-check">✓</div><span>Penggunaan mengikuti ketentuan game</span></div></div>
+        <label class="form-label"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg> FOTO REFERENSI</label>
+        <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Pilih gambar referensi dari galeri atau tarik gambar ke sini"><div class="drop-zone-icon"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg></div><div class="drop-title">PILIH GAMBAR REFERENSI</div><div class="drop-desc">Ambil dari galeri atau tarik gambar ke area ini<br>JPG, PNG, WEBP · Maksimal 5 MB</div><span class="br-pick-btn">PILIH DARI GALERI</span></div><input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+        <div class="file-preview" id="filePreview" style="display:none;"><img id="filePreviewImg" alt="preview"><div class="file-preview-info"><div class="file-preview-name" id="fileName">-</div><div class="file-preview-size" id="fileSize">-</div></div><button class="file-remove-btn" id="btnRemoveFile" type="button"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+        <label class="form-label"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg> CATATAN</label>
+        <textarea class="notes-input" id="bebasNotes" placeholder="Contoh: warna biru neon..." maxlength="500"></textarea>
+        <button class="btn btn-primary" id="btnSendRequest"><span><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg></span><span>KIRIM KE ADMIN</span></button>
+        <div class="br-status" id="brStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-rejected">
+    <div class="container">
+      <div class="success-wrap">
+        <div class="rejected-icon-big"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></div>
+        <h2 class="success-title">PESANAN DITOLAK</h2>
+        <p class="success-desc">Maaf <strong id="rej-nama">Kamu</strong>, admin menolak pesanan ini.</p>
+        <div class="order-detail-box"><div class="detail-row"><span>Kode:</span><strong id="rej-orderid">-</strong></div><div class="detail-row"><span>Produk:</span><strong id="rej-produk">-</strong></div><div class="detail-row"><span>Total:</span><strong>Rp <span id="rej-price">20.000</span></strong></div></div>
+        <div style="margin-top:18px;"><a href="https://t.me/ciljiehxit" class="telegram-btn" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg> CHAT ADMIN</a></div>
+        <button class="back-btn" id="backFromRejected" style="margin-top:16px;">← KEMBALI</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-logo"><div class="logo-icon small"><svg class="ico" aria-hidden="true"><use href="#i-gem"/></svg></div><span>HOLOGRAM STORE</span></div>
+      <p class="footer-desc">Katalog produk visual dan layanan digital HoloStore.</p>
+      <p class="footer-copy">© HoloStore.</p>
+    </div>
+  </footer>
+</div>
+
+<div class="menu-overlay" id="menuOverlay"></div>
+<div class="menu-drawer" id="menuDrawer">
+  <div class="drawer-header">
+    <div class="drawer-user"><div class="drawer-avatar" id="drawerAvatar">R</div><div class="drawer-user-info"><div class="drawer-user-name" id="drawerName">Rizky</div><div class="drawer-user-tier" id="drawerTier">— Belum ada transaksi</div></div></div>
+    <button class="drawer-close" id="drawerClose"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="drawer-menu">
+    <button class="drawer-item" data-menu="home"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Beranda</div><div class="drawer-item-desc">Halaman utama</div></div></button>
+    <button class="drawer-item" data-menu="notifs"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Notifikasi</div><div class="drawer-item-desc">Pengumuman & promo</div></div><div class="drawer-item-badge danger" id="notifMenuBadge" style="display:none;">0</div></button>
+    <button class="drawer-item" data-menu="chat"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Chat CS</div><div class="drawer-item-desc">Tanya / kirim foto</div></div><div class="drawer-item-badge danger" id="chatMenuBadge" style="display:none;">0</div></button>
+    <button class="drawer-item" data-menu="referral"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Ajak Teman</div><div class="drawer-item-desc">Dapat Rp 1.000</div></div><div class="drawer-item-badge" id="refDrawerBadge">Rp 0</div></button>
+    <button class="drawer-item" data-menu="testimoni"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Top Pembeli</div><div class="drawer-item-desc">Ringkasan transaksi</div></div></button>
+    <button class="drawer-item" data-menu="free"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Pusat Free</div><div class="drawer-item-desc">Item gratis</div></div></button>
+    <button class="drawer-item" data-menu="cart"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Keranjang</div><div class="drawer-item-desc">Produk pilihanmu</div></div><div class="drawer-item-badge" id="cartMenuBadge">0</div></button>
+    <button class="drawer-item" data-menu="cekhorder"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Cek Pesanan</div><div class="drawer-item-desc">Lacak status order</div></div></button>
+    <button class="drawer-item" data-menu="history"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Riwayat</div><div class="drawer-item-desc">Semua pembelianmu</div></div></button>
+    <button class="drawer-item" data-menu="wishlist"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Wishlist</div><div class="drawer-item-desc">Produk favoritmu</div></div></button>
+    <div class="drawer-divider"></div>
+    <a class="drawer-item" href="https://t.me/ciljiehxit" target="_blank" rel="noopener"><div class="drawer-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></div><div class="drawer-item-text"><div class="drawer-item-label">Telegram Admin</div></div></a>
+  </div>
+  <div class="drawer-footer">HologramStore © 2025</div>
+</div>
+
+<div class="toast" id="toast"><span>✓</span><span id="toastMsg">Berhasil!</span></div>
+<audio id="bgMusic" preload="auto"></audio>
+<button class="music-fab muted" id="musicFab"><svg class="ico" aria-hidden="true"><use href="#i-music"/></svg></button>
+<button class="chat-fab" id="chatFab"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><span class="chat-fab-badge" id="chatFabBadge">0</span></button>
+
+<div class="music-panel" id="musicPanel">
+  <div class="music-panel-header"><div class="music-panel-title"><svg class="ico" aria-hidden="true"><use href="#i-music"/></svg> Now Playing</div><button class="music-panel-close" id="musicPanelClose"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="music-cover" id="musicCover"><svg class="ico" aria-hidden="true"><use href="#i-music"/></svg></div>
+  <div class="music-info"><div class="music-title" id="musicTitle">Loading...</div><div class="music-artist" id="musicArtist">HologramStore</div></div>
+  <div class="music-progress" id="musicProgressBar"><div class="music-progress-fill" id="musicProgressFill"></div><div class="music-progress-thumb" id="musicProgressThumb"></div></div>
+  <div class="music-times"><span id="musicCurrentTime">0:00</span><span id="musicDuration">0:00</span></div>
+  <div class="music-controls"><button class="music-ctrl" id="musicPrev"><svg class="ico" aria-hidden="true"><use href="#i-prev"/></svg></button><button class="music-ctrl music-ctrl-play" id="musicPlayBtn"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></button><button class="music-ctrl" id="musicNext"><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button></div>
+  <div class="music-playlist" id="musicPlaylist"></div>
+</div>
+
+<div class="lightbox" id="lightbox"><button class="lightbox-close" id="lightboxClose"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button><img id="lightboxImg" alt="preview"></div>
+
+<script src="js/app.js?v=2" defer></script>
+</body>
+</html>
