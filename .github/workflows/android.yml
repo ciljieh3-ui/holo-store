@@ -13,7 +13,7 @@ permissions:
 
 env:
   NDK_VERSION: "29.0.13846066"
-  SDK_PLATFORM: "37"
+  SDK_PLATFORM: "37.0"
   BUILD_TOOLS_VERSION: "37.0.0"
 
 jobs:
