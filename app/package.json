@@ -1,0 +1,13 @@
+{
+  "name": "holostore-app",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "tauri": "tauri",
+    "android:init": "tauri android init --ci",
+    "build:android": "tauri android build --apk --ci"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

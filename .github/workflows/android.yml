@@ -1,0 +1,129 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: "29.0.13846066"
+  SDK_PLATFORM: "37"
+  BUILD_TOOLS_VERSION: "37.0.0"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK, NDK and build tools
+        run: |
+          set -eu
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-${SDK_PLATFORM}" "ndk;${NDK_VERSION}"
+          sdkmanager "build-tools;${BUILD_TOOLS_VERSION}" > /dev/null 2>&1 || true
+          echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "app/src-tauri -> target"
+
+      - name: Install Tauri CLI
+        working-directory: app
+        run: npm install
+
+      - name: Generate app icons
+        working-directory: app
+        run: npx tauri icon src-tauri/icons/icon.png
+
+      - name: Initialize Android project
+        working-directory: app
+        run: npx tauri android init --ci
+
+      - name: Generate Android launcher icons
+        working-directory: app
+        run: npx tauri icon src-tauri/icons/icon.png
+
+      - name: Build APK
+        working-directory: app
+        run: npx tauri android build --apk --ci --verbose
+
+      - name: Sign APK
+        id: sign
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd app
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | sort | head -n 1)
+          echo "Found APK: $APK"
+          test -f "$APK"
+          KEYSTORE="$RUNNER_TEMP/holostore-release.jks"
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+            ALIAS="${ANDROID_KEY_ALIAS:-holostore}"
+            PASS="${ANDROID_KEY_PASSWORD}"
+          else
+            ALIAS="holostore"
+            PASS="holostore-${GITHUB_RUN_ID}"
+            keytool -genkeypair -keystore "$KEYSTORE" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=HoloStore, OU=Ciljieh, O=HoloStore, L=Indonesia, C=ID" > /dev/null
+          fi
+          ARTIFACT="HoloStore-${VERSION}.apk"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$ALIAS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "$ARTIFACT" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$ARTIFACT"
+          ls -lh "$ARTIFACT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoloStore-APK
+          path: app/HoloStore-*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: HoloStore v${{ env.VERSION }}
+          body: |
+            HoloStore untuk Android, dibangun dengan Rust + Tauri.
+
+            Cara install:
+            1. Download `HoloStore-${{ env.VERSION }}.apk` di bawah.
+            2. Buka file APK di HP Android.
+            3. Izinkan "Install unknown apps" untuk browser atau file manager, lalu pilih Install.
+          files: app/HoloStore-${{ env.VERSION }}.apk
+          fail_on_unmatched_files: true

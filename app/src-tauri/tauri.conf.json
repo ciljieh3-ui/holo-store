@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HoloStore",
+  "version": "0.1.0",
+  "identifier": "id.ciljieh.holostore",
+  "build": {
+    "frontendDist": "../../server/web"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "HoloStore",
+        "url": "https://ciljiehstore.vercel.app",
+        "width": 430,
+        "height": 900,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
+    "android": {
+      "minSdkVersion": 24
+    }
+  }
+}
