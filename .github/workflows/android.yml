@@ -79,7 +79,23 @@ jobs:
 
       - name: Build APK
         working-directory: app
-        run: npx tauri android build --apk --ci --verbose
+        run: npx tauri android build --apk --ci --verbose 2>&1 | tee build.log
+
+      - name: Save build log on failure
+        if: failure()
+        run: |
+          {
+            echo "# CI failure log";
+            echo '```';
+            tail -n 150 app/build.log 2>/dev/null || echo "no build.log";
+            echo '```';
+          } > ci-failure.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase || true
+          git add ci-failure.md
+          git commit -m "Record CI failure log [skip ci]" || true
+          git push || true
 
       - name: Sign APK
         id: sign
