@@ -36,11 +36,89 @@ android-37.2-beta2
 android-37.2-beta3
 android-37.2-ext25
 android-38.0-beta1
-Already configuring "src/main.rs"
-Using package `holostore-native` in `/home/runner/work/holo-store/holo-store/native/Cargo.toml`
-Warning: Environment variable ANDROID_SDK_ROOT is deprecated (https://developer.android.com/studio/command-line/variables#envar). It will be used until it is unset and replaced by ANDROID_HOME.
+ity `pub(crate)`[0m
+   [1m[94m|[0m
+[1m[92mnote[0m: but type `app::Msg` is only usable at visibility `pub(self)`
+  [1m[94m--> [0msrc/app/mod.rs:87:1
+   [1m[94m|[0m
+[1m[94m87[0m [1m[94m|[0m enum Msg {
+   [1m[94m|[0m [1m[92m^^^^^^^^[0m
+   [1m[94m= [0m[1mnote[0m: `#[warn(private_bounds)]` on by default
 
-thread 'main' (3677) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-apk-0.10.0/src/apk.rs:92:13:
-version_code should not be set in TOML
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[1m[33mwarning[0m[1m: type `app::Page` is more private than the item `logic::<impl app::App>::go`[0m
+   [1m[94m--> [0msrc/app/logic.rs:147:5
+    [1m[94m|[0m
+[1m[94m147[0m [1m[94m|[0m     pub(crate) fn go(&mut self, page: Page) {
+    [1m[94m|[0m     [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m [1m[33mmethod `logic::<impl app::App>::go` is reachable at visibility `pub(crate)`[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: but type `app::Page` is only usable at visibility `pub(self)`
+   [1m[94m--> [0msrc/app/mod.rs:37:1
+    [1m[94m|[0m
+[1m[94m 37[0m [1m[94m|[0m enum Page {
+    [1m[94m|[0m [1m[92m^^^^^^^^^[0m
+    [1m[94m= [0m[1mnote[0m: `#[warn(private_interfaces)]` on by default
+
+[1m[33mwarning[0m[1m: type `app::AuthMode` is more private than the item `logic::<impl app::App>::open_auth`[0m
+   [1m[94m--> [0msrc/app/logic.rs:171:5
+    [1m[94m|[0m
+[1m[94m171[0m [1m[94m|[0m     pub(crate) fn open_auth(&mut self, mode: AuthMode) {
+    [1m[94m|[0m     [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m [1m[33mmethod `logic::<impl app::App>::open_auth` is reachable at visibility `pub(crate)`[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: but type `app::AuthMode` is only usable at visibility `pub(self)`
+   [1m[94m--> [0msrc/app/mod.rs:56:1
+    [1m[94m|[0m
+[1m[94m 56[0m [1m[94m|[0m enum AuthMode {
+    [1m[94m|[0m [1m[92m^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: type `app::CartItem` is more private than the item `logic::<impl app::App>::subtotal`[0m
+   [1m[94m--> [0msrc/app/logic.rs:214:5
+    [1m[94m|[0m
+[1m[94m214[0m [1m[94m|[0m     pub(crate) fn subtotal(&self, items: &[CartItem]) -> i64 {
+    [1m[94m|[0m     [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m [1m[33mmethod `logic::<impl app::App>::subtotal` is reachable at visibility `pub(crate)`[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: but type `app::CartItem` is only usable at visibility `pub(self)`
+   [1m[94m--> [0msrc/app/mod.rs:62:1
+    [1m[94m|[0m
+[1m[94m 62[0m [1m[94m|[0m struct CartItem {
+    [1m[94m|[0m [1m[92m^^^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: type `app::CartItem` is more private than the item `logic::<impl app::App>::discount`[0m
+   [1m[94m--> [0msrc/app/logic.rs:221:5
+    [1m[94m|[0m
+[1m[94m221[0m [1m[94m|[0m     pub(crate) fn discount(&self, items: &[CartItem]) -> i64 {
+    [1m[94m|[0m     [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m [1m[33mmethod `logic::<impl app::App>::discount` is reachable at visibility `pub(crate)`[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: but type `app::CartItem` is only usable at visibility `pub(self)`
+   [1m[94m--> [0msrc/app/mod.rs:62:1
+    [1m[94m|[0m
+[1m[94m 62[0m [1m[94m|[0m struct CartItem {
+    [1m[94m|[0m [1m[92m^^^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: type `app::CartItem` is more private than the item `logic::<impl app::App>::items_text`[0m
+   [1m[94m--> [0msrc/app/logic.rs:243:5
+    [1m[94m|[0m
+[1m[94m243[0m [1m[94m|[0m     pub(crate) fn items_text(&self, items: &[CartItem]) -> String {
+    [1m[94m|[0m     [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m [1m[33mmethod `logic::<impl app::App>::items_text` is reachable at visibility `pub(crate)`[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: but type `app::CartItem` is only usable at visibility `pub(self)`
+   [1m[94m--> [0msrc/app/mod.rs:62:1
+    [1m[94m|[0m
+[1m[94m 62[0m [1m[94m|[0m struct CartItem {
+    [1m[94m|[0m [1m[92m^^^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m[1m: type `app::CartItem` is more private than the item `logic::<impl app::App>::start_checkout`[0m
+   [1m[94m--> [0msrc/app/logic.rs:254:5
+    [1m[94m|[0m
+[1m[94m254[0m [1m[94m|[0m     pub(crate) fn start_checkout(&mut self, items: Vec<CartItem>) {
+    [1m[94m|[0m     [1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m [1m[33mmethod `logic::<impl app::App>::start_checkout` is reachable at visibility `pub(crate)`[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: but type `app::CartItem` is only usable at visibility `pub(self)`
+   [1m[94m--> [0msrc/app/mod.rs:62:1
+    [1m[94m|[0m
+[1m[94m 62[0m [1m[94m|[0m struct CartItem {
+    [1m[94m|[0m [1m[92m^^^^^^^^^^^^^^^[0m
+
+[1m[33mwarning[0m: `holostore-native` (lib) generated 50 warnings (run `cargo fix --lib -p holostore-native` to apply 42 suggestions)
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 44.22s
+Error: Configure a release keystore via `[package.metadata.android.signing.release]`
 ```
