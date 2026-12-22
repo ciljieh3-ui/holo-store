@@ -273,3 +273,102 @@ pub(crate) fn load_json<T: serde::de::DeserializeOwned>(path: &std::path::Path) 
     let text = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(&text).ok()
 }
+
+// ───────────── helpers for Warna / Bebas / Music ─────────────
+
+pub(crate) struct WarnaColor {
+    pub name: &'static str,
+    pub hex: &'static str,
+}
+
+pub(crate) const WARNA_COLORS: &[WarnaColor] = &[
+    WarnaColor { name: "Putih", hex: "#ffffff" },
+    WarnaColor { name: "Hitam", hex: "#000000" },
+    WarnaColor { name: "Merah", hex: "#ef4444" },
+    WarnaColor { name: "Biru", hex: "#3b82f6" },
+    WarnaColor { name: "Hijau", hex: "#22c55e" },
+    WarnaColor { name: "Kuning", hex: "#eab308" },
+    WarnaColor { name: "Ungu", hex: "#a855f7" },
+    WarnaColor { name: "Pink", hex: "#ec4899" },
+    WarnaColor { name: "Oranye", hex: "#f97316" },
+    WarnaColor { name: "Cyan", hex: "#06b6d4" },
+    WarnaColor { name: "Abu", hex: "#6b7280" },
+    WarnaColor { name: "Emas", hex: "#f59e0b" },
+];
+
+pub(crate) fn warna_color_info(hex: &str) -> &'static WarnaColor {
+    let h = hex.to_lowercase();
+    WARNA_COLORS
+        .iter()
+        .find(|c| c.hex.eq_ignore_ascii_case(&h))
+        .unwrap_or(&WARNA_COLORS[0])
+}
+
+pub(crate) fn warna_best(product_type: &str) -> &'static [(&'static str, &'static str)] {
+    if product_type == "fullbody" {
+        &[
+            ("#ffffff", "Bersih dan paling Netral untuk seluruh siluet karakter."),
+            ("#a855f7", "Nuansa ungu terbaca jelas dari jarak jauh."),
+            ("#ec4899", "Pink cerah membuat karakter mudah dikenali."),
+            ("#000000", "Elegan dan tidak mencolok di semua peta."),
+        ]
+    } else {
+        &[
+            ("#06b6d4", "Kontras tinggi di laras, tetap terlihat terang di latar gelap."),
+            ("#ef4444", "Tegas dan mudah dikenali saat aiming."),
+            ("#f59e0b", "Kesan mewah, menonjol di bagian body senjata."),
+            ("#a855f7", "Cocok untuk efek hologram ungu."),
+        ]
+    }
+}
+
+pub(crate) fn hex_color(hex: &str) -> Color32 {
+    let h = hex.trim().trim_start_matches('#');
+    let parse = |s: &str| u8::from_str_radix(s, 16).unwrap_or(0);
+    if h.len() >= 6 {
+        Color32::from_rgb(
+            parse(&h[0..2]),
+            parse(&h[2..4]),
+            parse(&h[4..6]),
+        )
+    } else {
+        Color32::from_rgb(6, 182, 212)
+    }
+}
+
+pub(crate) fn format_file_size(b: u64) -> String {
+    if b < 1024 {
+        format!("{b} B")
+    } else if b < 1024 * 1024 {
+        format!("{:.1} KB", b as f64 / 1024.0)
+    } else {
+        format!("{:.2} MB", b as f64 / (1024.0 * 1024.0))
+    }
+}
+
+pub(crate) fn fmt_music_time(sec: f64) -> String {
+    if !sec.is_finite() || sec < 0.0 {
+        return "0:00".into();
+    }
+    let s = sec.floor() as u64;
+    format!("{}:{:02}", s / 60, s % 60)
+}
+
+/// External link row/button used on Free Center, Notifs and Pending pages.
+pub(crate) fn link_btn(ui: &mut egui::Ui, label: &str) -> egui::Response {
+    ui.add(
+        egui::Button::new(RichText::new(label).size(12.0).color(INK).strong())
+            .fill(TEXT)
+            .corner_radius(10)
+            .min_size(Vec2::new(ui.available_width().min(220.0), 36.0)),
+    )
+}
+
+pub(crate) fn preview_image(ui: &mut egui::Ui, tex: &egui::TextureHandle, max_w: f32, max_h: f32) {
+    let size = tex.size_vec2();
+    let scale = (max_w / size.x).min(max_h / size.y).min(1.0);
+    ui.add(
+        egui::Image::new((tex.id(), size * scale))
+            .corner_radius(10),
+    );
+}
