@@ -149,6 +149,7 @@ impl App {
                         ("❤ Wishlist", "Produk favoritmu", Page::Wishlist),
                         ("💎 Ajak Teman", "Kode referral", Page::Referral),
                         ("✨ Request Warna", "Benefit Bebas Request", Page::Warna),
+                        ("🎁 Formulir Bebas", "Kirim foto referensi", Page::Bebas),
                     ] {
                         if drawer_item(ui, label, desc, width - 28.0).clicked() {
                             go = Some(page);
@@ -169,10 +170,14 @@ impl App {
                     }
                     ui.add_space(6.0);
                     ui.label(
-                        RichText::new(format!("Admin Telegram: {} (salin manual)", ADMIN_TG))
+                        RichText::new(format!("Admin Telegram: {ADMIN_TG}"))
                             .size(11.0)
                             .color(TEXT3),
                     );
+                    if drawer_item(ui, "✈ Buka Telegram Admin", "Chat langsung di browser/Telegram", width - 28.0).clicked() {
+                        platform::open_url(&format!("https://t.me/{}", ADMIN_TG.trim_start_matches('@')));
+                        self.drawer = false;
+                    }
                 });
             });
 
