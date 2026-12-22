@@ -1,0 +1,144 @@
+name: Build Native Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "native/**"
+      - ".github/workflows/android-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: "29.0.13846066"
+  SDK_PLATFORM: "37.0"
+  BUILD_TOOLS_VERSION: "37.0.0"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android SDK, NDK and build tools
+        run: |
+          set -eu
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          SDKMGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+          "$SDKMGR" "platform-tools" "platforms;android-${SDK_PLATFORM}" "ndk;${NDK_VERSION}"
+          "$SDKMGR" "build-tools;${BUILD_TOOLS_VERSION}" > /dev/null 2>&1 || true
+          echo "NDK_HOME=$SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "native -> target"
+
+      - name: Install cargo-apk
+        run: cargo install cargo-apk --locked
+
+      - name: Fetch fonts
+        run: bash native/scripts/fetch_fonts.sh
+
+      - name: Configure NDK C toolchain
+        run: |
+          set -eu
+          TC="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          {
+            echo "CC_aarch64_linux_android=$TC/aarch64-linux-android24-clang"
+            echo "CXX_aarch64_linux_android=$TC/aarch64-linux-android24-clang++"
+            echo "AR_aarch64_linux_android=$TC/llvm-ar"
+            echo "CC_armv7a_linux_androideabi=$TC/armv7a-linux-androideabi24-clang"
+            echo "CXX_armv7a_linux_androideabi=$TC/armv7a-linux-androideabi24-clang++"
+            echo "AR_armv7a_linux_androideabi=$TC/llvm-ar"
+          } >> "$GITHUB_ENV"
+
+      - name: Build APK
+        id: build
+        working-directory: native
+        run: |
+          set -o pipefail
+          cargo apk build --release 2>&1 | tee build.log
+
+      - name: Sign APK
+        id: sign
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd native
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || [ -z "${ANDROID_KEY_PASSWORD:-}" ]; then
+            echo "::error::Keystore tetap belum di-set. Isi secret ANDROID_KEYSTORE_BASE64 dan ANDROID_KEY_PASSWORD."
+            exit 1
+          fi
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          APK=$(find . -name '*.apk' -not -name 'HoloStore-*' | head -n 1)
+          echo "Found APK: $APK"
+          test -f "$APK"
+          KEYSTORE="$RUNNER_TEMP/holostore-release.p12"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          ALIAS="${ANDROID_KEY_ALIAS:-holostore}"
+          PASS="${ANDROID_KEY_PASSWORD}"
+          ARTIFACT="HoloStore-${VERSION}.apk"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-type PKCS12 --ks-key-alias "$ALIAS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "$ARTIFACT" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$ARTIFACT"
+          ls -lh "$ARTIFACT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoloStore-Native-APK
+          path: native/HoloStore-*.apk
+          if-no-files-found: error
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-build-log
+          path: native/build.log
+          if-no-files-found: ignore
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: HoloStore v${{ env.VERSION }} (Native Rust)
+          body: |
+            HoloStore untuk Android, ditulis ulang penuh dengan Rust + egui (tanpa WebView).
+
+            Versi ini memakai package `id.ciljieh.holostore` dan keystore yang sama dengan versi Tauri,
+            jadi bisa di-install di atas versi lama tanpa uninstall.
+
+            Cara install:
+            1. Download `HoloStore-${{ env.VERSION }}.apk` di bawah.
+            2. Buka file APK di HP Android.
+            3. Izinkan "Install unknown apps" untuk browser atau file manager, lalu pilih Install.
+          files: native/HoloStore-${{ env.VERSION }}.apk
+          fail_on_unmatched_files: true
