@@ -11,8 +11,11 @@ use eframe::egui::{
 use serde::{Deserialize, Serialize};
 
 use crate::api::{
-    self, format_rp, Broadcast, ChatMsg, FreeItem, MusicItem, OrderInfo, OrderRow, Product, Session, Voucher,
+    self, format_rp, Broadcast, ChatMsg, FreeItem, LyricLine, MusicItem, OrderInfo, OrderRow,
+    Product, Session, Voucher,
 };
+use crate::audio::MusicEngine;
+use crate::platform::{self, PickOutcome};
 
 use widgets::*;
 
@@ -50,6 +53,22 @@ enum Page {
     Pending,
     Music,
     Warna,
+    Bebas,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PickTarget {
+    Proof,
+    Bebas,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MusicState {
+    Idle,
+    Loading,
+    Playing,
+    Paused,
+    Error,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -75,6 +94,39 @@ struct HistoryItem {
     time: i64,
 }
 
+#[derive(Clone, Serialize, Deserialize, Default)]
+struct PickedFile {
+    name: String,
+    size: u64,
+    mime: String,
+    bytes: Vec<u8>,
+}
+
+#[derive(Clone, Serialize, Deserialize, Default)]
+struct PaidBebas {
+    order_id: String,
+    items_text: String,
+    total: i64,
+}
+
+#[derive(Clone, Serialize, Deserialize, Default)]
+struct WarnaSaved {
+    order_id: String,
+    product_type: String,
+    color_hex: String,
+    color_name: String,
+    notes: String,
+    sent: bool,
+}
+
+#[derive(Clone, Default)]
+struct LeaderRow {
+    name: String,
+    total: i64,
+    count: u32,
+    last: String,
+}
+
 #[derive(Serialize, Deserialize, Default)]
 struct Saved {
     cart: Vec<CartItem>,
@@ -82,6 +134,10 @@ struct Saved {
     history: Vec<HistoryItem>,
     seen_notifs: Vec<String>,
     request_id: String,
+    #[serde(default)]
+    paid_bebas: Vec<PaidBebas>,
+    #[serde(default)]
+    warna_saved: Vec<WarnaSaved>,
 }
 
 enum Msg {
@@ -92,13 +148,18 @@ enum Msg {
     Signup(Result<(Option<Session>, String), String>),
     ProfileUpdated(Result<Session, String>),
     Voucher(Result<Vec<Voucher>, String>),
-    OrderCreated(Result<OrderInfo, String>),
+    OrderCreated(Result<(OrderInfo, String), String>),
     OrderStatus(Result<Option<OrderRow>, String>),
     SearchOrder(Result<Option<OrderRow>, String>),
     ChatInit(Result<String, String>),
     ChatMessages(Result<Vec<ChatMsg>, String>),
     ChatSent(Result<(), String>),
     Music(Result<Vec<MusicItem>, String>),
+    BebasSent(Result<bool, String>),
+    WarnaSaved(Result<bool, String>),
+    Leaderboard(Result<Vec<OrderRow>, String>),
+    MusicAudio(Result<(String, f64), String>),
+    Lyrics(Result<(Vec<LyricLine>, bool), String>),
 }
 
 pub struct App {
@@ -160,6 +221,38 @@ pub struct App {
     search_result: Option<OrderRow>,
     search_err: String,
 
+    // Payment proof upload
+    proof: Option<PickedFile>,
+    proof_preview: Option<egui::TextureHandle>,
+    proof_err: String,
+    pick_for: Option<PickTarget>,
+
+    // Bebas Request form (paid buyers)
+    paid_bebas: Vec<PaidBebas>,
+    bebas_order: String,
+    bebas_file: Option<PickedFile>,
+    bebas_preview: Option<egui::TextureHandle>,
+    bebas_notes: String,
+    bebas_msg: String,
+    bebas_msg_bad: bool,
+    bebas_sending: bool,
+
+    // Request Warna form
+    warna_saved: Vec<WarnaSaved>,
+    warna_order: String,
+    warna_type: String,
+    warna_color: String,
+    warna_notes: String,
+    warna_msg: String,
+    warna_msg_bad: bool,
+    warna_saving: bool,
+
+    // Top Pembeli
+    leader_rows: Vec<LeaderRow>,
+    leader_loading: bool,
+    leader_err: String,
+    leader_loaded: bool,
+
     chat_thread: Option<String>,
     chat_msgs: Vec<ChatMsg>,
     chat_input: String,
@@ -172,6 +265,19 @@ pub struct App {
     music_results: Vec<MusicItem>,
     music_busy: bool,
     music_err: String,
+    music_current: Option<MusicItem>,
+    music_engine: Option<MusicEngine>,
+    music_state: MusicState,
+    music_pos: f64,
+    music_dur: f64,
+    music_err_play: String,
+    music_lyrics: Vec<LyricLine>,
+    music_lyrics_plain: bool,
+    music_lyrics_status: String,
+    music_lyrics_open: bool,
+    music_lyric_idx: usize,
+    music_scroll_idx: usize,
+    music_loading_id: String,
 
     toast: Option<(String, Instant)>,
 }
@@ -181,6 +287,8 @@ pub struct App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.drain();
+        self.poll_picker();
+        self.tick_music();
 
         // Poll the active order while the pending page is open.
         if self.page == Page::Pending && self.last_poll.elapsed() > Duration::from_secs(5) {
@@ -194,8 +302,18 @@ impl eframe::App for App {
             }
             ctx.request_repaint_after(Duration::from_millis(600));
         }
-        if self.toast.is_some() || self.auth_busy || self.pay_busy || self.chat_sending {
+        if self.toast.is_some()
+            || self.auth_busy
+            || self.pay_busy
+            || self.chat_sending
+            || self.bebas_sending
+            || self.warna_saving
+            || self.pick_for.is_some()
+        {
             ctx.request_repaint_after(Duration::from_millis(250));
+        }
+        if self.page == Page::Music && self.music_state != MusicState::Idle {
+            ctx.request_repaint_after(Duration::from_millis(80));
         }
 
         self.header(ctx);
@@ -224,6 +342,7 @@ impl eframe::App for App {
                                 Page::Pending => self.page_pending(ui),
                                 Page::Music => self.page_music(ui),
                                 Page::Warna => self.page_warna(ui),
+                                Page::Bebas => self.page_bebas(ui),
                             }
                             ui.add_space(16.0);
                             ui.vertical_centered(|ui| {
