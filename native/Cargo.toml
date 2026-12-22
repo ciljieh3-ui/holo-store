@@ -44,7 +44,6 @@ panic = "abort"
 [package.metadata.android]
 package = "id.ciljieh.holostore"
 label = "HoloStore"
-version_code = 2000
 build_targets = ["aarch64-linux-android", "armv7-linux-androideabi"]
 
 [package.metadata.android.sdk]
