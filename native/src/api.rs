@@ -86,6 +86,8 @@ pub struct OrderInfo {
     pub name: String,
     pub email: String,
     pub method: String,
+    #[serde(default)]
+    pub has_bebas: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -483,6 +485,7 @@ pub fn create_order(
     request_id: &str,
     voucher_code: &str,
     items: &[(String, String, u32)], // (slug, display name, qty)
+    has_bebas: bool,
 ) -> Result<OrderInfo, String> {
     let body = json!({
         "buyer_name": name,
@@ -524,6 +527,7 @@ pub fn create_order(
         name: name.to_string(),
         email: email.to_string(),
         method: method.to_string(),
+        has_bebas,
     })
 }
 
@@ -643,6 +647,8 @@ pub struct MusicItem {
     pub title: String,
     pub channel: String,
     pub duration: String,
+    #[serde(default)]
+    pub thumbnail: String,
 }
 
 pub fn music_search(q: &str) -> Result<Vec<MusicItem>, String> {
@@ -666,10 +672,498 @@ pub fn music_search(q: &str) -> Result<Vec<MusicItem>, String> {
             title: r.get("title").and_then(|x| x.as_str()).unwrap_or("").to_string(),
             channel: r.get("channel").and_then(|x| x.as_str()).unwrap_or("YouTube").to_string(),
             duration: r.get("duration").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+            thumbnail: r
+                .get("thumbnail")
+                .and_then(|x| x.as_str())
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| format!("https://i.ytimg.com/vi/{}/mqdefault.jpg", r.get("id").and_then(|x| x.as_str()).unwrap_or(""))),
         })
         .collect())
 }
 
 pub fn share_link() -> &'static str {
     SITE_URL
+}
+
+// ───────────────────────── uploads, submissions, notifications ─────────────────────────
+
+/// Uploads raw bytes to a public Supabase Storage bucket (same call as the
+/// website: storage.from(bucket).upload(path, file, { upsert: false })).
+pub fn upload_object(
+    bucket: &str,
+    path: &str,
+    token: &str,
+    content_type: &str,
+    bytes: Vec<u8>,
+) -> Result<(), String> {
+    let c = client();
+    let r = c
+        .post(format!("{SUPABASE_URL}/storage/v1/object/{bucket}/{path}"))
+        .header("apikey", SUPABASE_KEY)
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Content-Type", content_type)
+        .header("x-upsert", "false")
+        .body(bytes);
+    finish(r.send().map_err(|e| format!("Koneksi gagal: {e}"))?)?;
+    Ok(())
+}
+
+pub fn insert_payment_submission(
+    token: &str,
+    order_id: &str,
+    user_id: &str,
+    storage_path: &str,
+) -> Result<(), String> {
+    let _ = send_json(
+        reqwest::Method::POST,
+        &format!("{SUPABASE_URL}/rest/v1/payment_submissions"),
+        Some(token),
+        &json!({
+            "order_id": order_id,
+            "user_id": user_id,
+            "storage_path": storage_path,
+            "status": "pending"
+        }),
+        &[("Prefer", "return=minimal")],
+    )?;
+    Ok(())
+}
+
+/// Calls the `notify-order` Edge Function so the admin gets the Telegram alert.
+pub fn notify_order(token: &str, order_id: &str) -> Result<(), String> {
+    let _ = send_json(
+        reqwest::Method::POST,
+        &format!("{SUPABASE_URL}/functions/v1/notify-order"),
+        Some(token),
+        &json!({ "order_id": order_id }),
+        &[],
+    )?;
+    Ok(())
+}
+
+/// Sends a chat message that can carry an uploaded image path.
+pub fn send_chat_with_image(
+    token: &str,
+    thread_id: &str,
+    user_id: &str,
+    body: &str,
+    image_path: Option<&str>,
+) -> Result<(), String> {
+    let _ = send_json(
+        reqwest::Method::POST,
+        &format!("{SUPABASE_URL}/rest/v1/chat_messages"),
+        Some(token),
+        &json!({
+            "thread_id": thread_id,
+            "user_id": user_id,
+            "sender": "customer",
+            "body": body,
+            "image_path": image_path
+        }),
+        &[("Prefer", "return=minimal")],
+    )?;
+    Ok(())
+}
+
+/// Saves the Warna request to the `bebas_color_requests` table when the table
+/// exists (same as website; failure is tolerated and chat is used instead).
+pub fn upsert_warna_request(
+    token: &str,
+    order_number: &str,
+    user_id: &str,
+    product_type: &str,
+    color_name: &str,
+    color_hex: &str,
+    notes: &str,
+) -> Result<(), String> {
+    let _ = send_json(
+        reqwest::Method::POST,
+        &format!("{SUPABASE_URL}/rest/v1/bebas_color_requests"),
+        Some(token),
+        &json!({
+            "order_number": order_number,
+            "user_id": user_id,
+            "product_type": product_type,
+            "color_name": color_name,
+            "color_hex": color_hex,
+            "notes": notes,
+            "status": "pending"
+        }),
+        &[
+            ("Prefer", "resolution=merge-duplicates,return=minimal"),
+            ("on_conflict", "order_number"),
+        ],
+    )?;
+    Ok(())
+}
+
+/// Verified orders of the logged-in user (RLS scoped), newest first. Used by
+/// the Top Pembeli page like the website leaderboard.
+pub fn fetch_my_verified_orders(token: &str) -> Result<Vec<OrderRow>, String> {
+    let v = get(
+        "/rest/v1/orders?select=id,order_number,buyer_name,buyer_email,status,total,created_at&status=in.(paid,processing,completed)&order=created_at.desc&limit=300",
+        Some(token),
+    )?;
+    Ok(v.as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|r| order_from_row(&r))
+        .collect())
+}
+
+// ───────────────────────── date helpers ─────────────────────────
+
+/// Days since 1970-01-01 for a civil date (Howard Hinnant's algorithm).
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
+}
+
+fn civil_from_days(z: i64) -> (i64, i64, i64) {
+    let z = z + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+fn month_key_of(secs: i64) -> String {
+    let days = secs.div_euclid(86400);
+    let (y, m, _) = civil_from_days(days);
+    format!("{y:04}-{m:02}")
+}
+
+/// Current month as "YYYY-MM" (UTC).
+pub fn current_month_key() -> String {
+    month_key_of(now_secs())
+}
+
+pub fn current_month_label() -> String {
+    let days = now_secs().div_euclid(86400);
+    let (y, m, _) = civil_from_days(days);
+    let names = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September",
+        "Oktober", "November", "Desember",
+    ];
+    format!("{} {y}", names[(m - 1).clamp(0, 11) as usize])
+}
+
+/// Parses "YYYY-MM-DDTHH:MM:SS..." (Supabase timestamptz, UTC) to unix seconds.
+pub fn parse_iso_secs(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    if b.len() < 19 {
+        return None;
+    }
+    let y: i64 = s.get(0..4)?.parse().ok()?;
+    let mo: i64 = s.get(5..7)?.parse().ok()?;
+    let d: i64 = s.get(8..10)?.parse().ok()?;
+    let h: i64 = s.get(11..13)?.parse().ok()?;
+    let mi: i64 = s.get(14..16)?.parse().ok()?;
+    let se: i64 = s.get(17..19)?.parse().ok()?;
+    Some(days_from_civil(y, mo, d) * 86400 + h * 3600 + mi * 60 + se)
+}
+
+pub fn month_key_of_iso(s: &str) -> String {
+    parse_iso_secs(s).map(month_key_of).unwrap_or_default()
+}
+
+pub fn time_ago_iso(s: &str) -> String {
+    let Some(t) = parse_iso_secs(s) else {
+        return String::new();
+    };
+    let d = (now_secs() - t).max(0);
+    if d < 60 {
+        "Baru saja".into()
+    } else if d < 3600 {
+        format!("{}m lalu", d / 60)
+    } else if d < 86400 {
+        format!("{}j lalu", d / 3600)
+    } else {
+        format!("{}h lalu", d / 86400)
+    }
+}
+
+// ───────────────────────── music stream + lyrics (like Square) ─────────────────────────
+
+/// Resolves a YouTube audio stream (MP4/AAC, itag 140) with the same InnerTube
+/// client family Square uses, then downloads it to `dest`.
+pub fn download_music_audio(video_id: &str, dest: &std::path::Path) -> Result<f64, String> {
+    let c = client();
+    let body = json!({
+        "context": { "client": {
+            "clientName": "ANDROID_VR",
+            "clientVersion": "1.62.27",
+            "androidSdkVersion": 32,
+            "osName": "Android",
+            "osVersion": "12",
+            "deviceMake": "Oculus",
+            "deviceModel": "Quest 3",
+            "hl": "en",
+            "gl": "US"
+        }},
+        "videoId": video_id,
+        "contentCheckOk": true,
+        "racyCheckOk": true
+    });
+    let resp = c
+        .post("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
+        .header("Content-Type", "application/json")
+        .header(
+            "User-Agent",
+            "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12; GB) gzip",
+        )
+        .json(&body)
+        .send()
+        .map_err(|e| format!("Koneksi gagal: {e}"))?;
+    let v = finish(resp)?;
+    let status = v
+        .pointer("/playabilityStatus/status")
+        .and_then(|x| x.as_str())
+        .unwrap_or("");
+    if !status.is_empty() && status != "OK" {
+        let reason = v
+            .pointer("/playabilityStatus/reason")
+            .and_then(|x| x.as_str())
+            .unwrap_or("Video tidak bisa diputar");
+        return Err(reason.to_string());
+    }
+    let duration = v
+        .pointer("/videoDetails/lengthSeconds")
+        .and_then(|x| {
+            x.as_str()
+                .and_then(|s| s.parse::<f64>().ok())
+                .or_else(|| x.as_f64())
+        })
+        .unwrap_or(0.0);
+    let formats = v
+        .pointer("/streamingData/adaptiveFormats")
+        .and_then(|x| x.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let mut best: Option<(i64, String)> = None;
+    for f in formats {
+        let mime = f.get("mimeType").and_then(|x| x.as_str()).unwrap_or("");
+        if !mime.starts_with("audio/mp4") {
+            continue;
+        }
+        let Some(url) = f.get("url").and_then(|x| x.as_str()) else {
+            continue;
+        };
+        let bitrate = f.get("bitrate").and_then(|x| x.as_i64()).unwrap_or(0);
+        if best.as_ref().map(|(b, _)| bitrate > *b).unwrap_or(true) {
+            best = Some((bitrate, url.to_string()));
+        }
+    }
+    let Some((_, url)) = best else {
+        return Err("Stream audio tidak tersedia untuk lagu ini.".into());
+    };
+    let resp = c
+        .get(&url)
+        .header("User-Agent", "Mozilla/5.0")
+        .send()
+        .map_err(|e| format!("Koneksi gagal: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Audio gagal diunduh (HTTP {}).", resp.status().as_u16()));
+    }
+    let bytes = resp
+        .bytes()
+        .map_err(|e| format!("Audio gagal diunduh: {e}"))?;
+    if bytes.is_empty() {
+        return Err("Audio kosong.".into());
+    }
+    if let Some(parent) = dest.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::write(dest, &bytes).map_err(|e| format!("File audio: {e}"))?;
+    Ok(duration)
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LyricLine {
+    pub t: f64,
+    pub text: String,
+}
+
+fn lyric_candidates(title: &str, channel: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut add = |track: &str, artist: &str| {
+        let t = track.trim().to_string();
+        let a = artist.trim().to_string();
+        if t.is_empty() {
+            return;
+        }
+        if !out.iter().any(|(x, y)| *x == t && *y == a) {
+            out.push((t, a));
+        }
+    };
+    let t = title.trim();
+    let c = channel.trim();
+    let parts: Vec<&str> = t.split(" - ").collect();
+    if parts.len() > 1 {
+        add(parts[1], parts[0]);
+        add(parts[1], "");
+        add(parts[0], parts[1]);
+    }
+    add(t, c);
+    add(t, "");
+    let clean = strip_parens(t);
+    if clean != t {
+        add(&clean, c);
+        add(&clean, "");
+    }
+    if !c.is_empty() {
+        add(c, "");
+    }
+    out
+}
+
+fn strip_parens(s: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0i32;
+    for ch in s.chars() {
+        match ch {
+            '(' => depth += 1,
+            ')' => {
+                if depth > 0 {
+                    depth -= 1;
+                }
+            }
+            _ if depth == 0 => out.push(ch),
+            _ => {}
+        }
+    }
+    out.trim().to_string()
+}
+
+/// Parses LRC (enhanced or plain timestamps) into timed lines.
+pub fn parse_lrc(text: &str) -> Vec<LyricLine> {
+    let mut out: Vec<LyricLine> = Vec::new();
+    for raw in text.lines() {
+        let mut times: Vec<f64> = Vec::new();
+        let mut text_part = String::new();
+        let mut rest = raw.trim();
+        // Leading [mm:ss.xx] timestamps (a line can carry several).
+        loop {
+            if let Some(after) = rest.strip_prefix('[') {
+                if let Some(end) = after.find(']') {
+                    let tag = &after[..end];
+                    if let Some(t) = parse_stamp(tag) {
+                        times.push(t);
+                        rest = &after[end + 1..];
+                        continue;
+                    }
+                }
+            }
+            break;
+        }
+        // Remove enhanced <mm:ss.xx> word timestamps.
+        let mut i = 0;
+        let chars: Vec<char> = rest.chars().collect();
+        while i < chars.len() {
+            if chars[i] == '<' {
+                let mut j = i + 1;
+                let mut tag = String::new();
+                while j < chars.len() && chars[j] != '>' {
+                    tag.push(chars[j]);
+                    j += 1;
+                }
+                if j < chars.len() && parse_stamp(&tag).is_some() {
+                    i = j + 1;
+                    continue;
+                }
+            }
+            text_part.push(chars[i]);
+            i += 1;
+        }
+        let text_part = text_part.trim().to_string();
+        if text_part.is_empty() || times.is_empty() {
+            continue;
+        }
+        for t in times {
+            out.push(LyricLine {
+                t,
+                text: text_part.clone(),
+            });
+        }
+    }
+    out.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap_or(std::cmp::Ordering::Equal));
+    out
+}
+
+fn parse_stamp(tag: &str) -> Option<f64> {
+    let (m, s) = tag.split_once(':')?;
+    let m: f64 = m.trim().parse().ok()?;
+    let s: f64 = s.trim().parse().ok()?;
+    Some(m * 60.0 + s)
+}
+
+/// Looks up synced lyrics on LRCLIB (same source Square uses for YouTube Music).
+/// Returns (lines, was_plain).
+pub fn fetch_lyrics(title: &str, channel: &str) -> Result<(Vec<LyricLine>, bool), String> {
+    let c = client();
+    for (track, artist) in lyric_candidates(title, channel) {
+        let resp = c
+            .get("https://lrclib.net/api/search")
+            .query(&[("track_name", track.as_str()), ("artist_name", artist.as_str())])
+            .header("User-Agent", "HoloStore/1.0 (https://ciljiehstore.vercel.app)")
+            .header("Accept", "application/json")
+            .send();
+        let Ok(resp) = resp else { continue };
+        if !resp.status().is_success() {
+            continue;
+        }
+        let Ok(v) = resp.json::<Value>() else { continue };
+        let arr = v.as_array().cloned().unwrap_or_default();
+        let mut plain: Option<String> = None;
+        for item in arr {
+            let synced = item
+                .get("syncedLyrics")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
+            if !synced.trim().is_empty() {
+                let lines = parse_lrc(&synced);
+                if !lines.is_empty() {
+                    return Ok((lines, false));
+                }
+            }
+            if plain.is_none() {
+                let p = item
+                    .get("plainLyrics")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                if !p.trim().is_empty() {
+                    plain = Some(p);
+                }
+            }
+        }
+        if let Some(p) = plain {
+            let lines: Vec<LyricLine> = p
+                .lines()
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .enumerate()
+                .map(|(i, s)| LyricLine {
+                    t: i as f64 * 5.0,
+                    text: s.to_string(),
+                })
+                .collect();
+            if !lines.is_empty() {
+                return Ok((lines, true));
+            }
+        }
+    }
+    Err("Lirik tidak ditemukan.".into())
 }
