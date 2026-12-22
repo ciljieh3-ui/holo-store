@@ -40,7 +40,7 @@ Already configuring "src/main.rs"
 Using package `holostore-native` in `/home/runner/work/holo-store/holo-store/native/Cargo.toml`
 Warning: Environment variable ANDROID_SDK_ROOT is deprecated (https://developer.android.com/studio/command-line/variables#envar). It will be used until it is unset and replaced by ANDROID_HOME.
 
-thread 'main' (3463) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-apk-0.10.0/src/apk.rs:83:13:
-version_name should not be set in TOML
+thread 'main' (3677) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-apk-0.10.0/src/apk.rs:92:13:
+version_code should not be set in TOML
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ```
