@@ -1,6 +1,8 @@
 //! HoloStore native Android app: Rust + egui (no WebView, no HTML/JS).
 
 pub mod api;
+pub mod audio;
+pub mod platform;
 mod app;
 
 pub use app::App;
@@ -32,6 +34,8 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
             android_logger::Config::default().with_max_level(log::LevelFilter::Info),
         );
     });
+
+    platform::init_android(app.vm_as_ptr() as usize, app.activity_as_ptr() as usize);
 
     let dir = app
         .internal_data_path()

@@ -1,6 +1,6 @@
 [package]
 name = "holostore-native"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "HoloStore — native Android app (Rust + egui)"
 publish = false
@@ -34,6 +34,10 @@ log = "0.4"
 android_logger = "0.15"
 winit = "0.30"
 
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+rodio = { version = "0.21.1", default-features = false, features = ["playback", "mp4"] }
+
 [profile.release]
 opt-level = "z"
 lto = true
@@ -47,5 +51,11 @@ label = "HoloStore"
 build_targets = ["aarch64-linux-android", "armv7-linux-androideabi"]
 
 [package.metadata.android.sdk]
-min_sdk_version = 24
+min_sdk_version = 26
 target_sdk_version = 35
+
+[package.metadata.android.application]
+has_code = true
+
+[package.metadata.android.application.activity]
+name = "id.ciljieh.holostore.MainActivity"

@@ -74,37 +74,12 @@ jobs:
             echo "AR_armv7a_linux_androideabi=$TC/llvm-ar"
           } >> "$GITHUB_ENV"
 
-      - name: Prepare temporary cargo-apk signing keystore
-        run: |
-          set -eu
-          KS="$RUNNER_TEMP/cargoapk-temp.p12"
-          keytool -genkeypair -v -keystore "$KS" -storetype PKCS12 -alias temp -keyalg RSA -keysize 2048 -validity 2 -storepass temppass123 -keypass temppass123 -dname "CN=temp"
-          echo "CARGO_APK_RELEASE_KEYSTORE=$KS" >> "$GITHUB_ENV"
-          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=temppass123" >> "$GITHUB_ENV"
-
       - name: Build APK
         id: build
         working-directory: native
         run: |
-          set +e
-          cargo apk build --release --lib 2>&1 | tee build.log
-          code=${PIPESTATUS[0]}
-          if [ "$code" != "0" ]; then
-            {
-              echo '# Native build failure'
-              echo '```'
-              echo "ANDROID_HOME=$ANDROID_HOME NDK_HOME=$NDK_HOME"
-              tail -c 5000 build.log
-              echo '```'
-            } > ci-failure.md
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add ci-failure.md
-            git commit -m "Record native CI failure [skip ci]" || true
-            git pull --rebase || true
-            git push || true
-          fi
-          exit $code
+          set -o pipefail
+          cargo apk build --release 2>&1 | tee build.log
 
       - name: Sign APK
         id: sign
@@ -125,12 +100,24 @@ jobs:
           APK=$(find . -name '*.apk' -not -name 'HoloStore-*' | head -n 1)
           echo "Found APK: $APK"
           test -f "$APK"
+          APK_ABS=$(realpath "$APK")
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-${SDK_PLATFORM}/android.jar"
+          test -f "$ANDROID_JAR"
+          echo "Compiling MainActivity.java (picker + external links)"
+          JOUT="$RUNNER_TEMP/java"
+          mkdir -p "$JOUT" "$RUNNER_TEMP/dex"
+          rm -rf "$JOUT"/* "$RUNNER_TEMP/dex"/*
+          javac --release 8 -classpath "$ANDROID_JAR" -d "$JOUT" android-src/id/ciljieh/holostore/MainActivity.java
+          "$BUILD_TOOLS/d8" --release --min-api 26 --lib "$ANDROID_JAR" --output "$RUNNER_TEMP/dex" $(find "$JOUT" -name '*.class')
+          test -f "$RUNNER_TEMP/dex/classes.dex"
+          (cd "$RUNNER_TEMP/dex" && zip -q "$APK_ABS" classes.dex)
+          unzip -l "$APK_ABS" | grep -q "classes.dex"
           KEYSTORE="$RUNNER_TEMP/holostore-release.p12"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
           ALIAS="${ANDROID_KEY_ALIAS:-holostore}"
           PASS="${ANDROID_KEY_PASSWORD}"
           ARTIFACT="HoloStore-${VERSION}.apk"
-          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK_ABS" "$RUNNER_TEMP/aligned.apk"
           "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-type PKCS12 --ks-key-alias "$ALIAS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "$ARTIFACT" "$RUNNER_TEMP/aligned.apk"
           "$BUILD_TOOLS/apksigner" verify --print-certs "$ARTIFACT"
           ls -lh "$ARTIFACT"
@@ -141,6 +128,14 @@ jobs:
           name: HoloStore-Native-APK
           path: native/HoloStore-*.apk
           if-no-files-found: error
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-build-log
+          path: native/build.log
+          if-no-files-found: ignore
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
