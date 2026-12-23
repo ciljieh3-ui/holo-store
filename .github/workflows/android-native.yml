@@ -77,8 +77,14 @@ jobs:
       - name: Build APK
         id: build
         working-directory: native
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          set -o pipefail
+          set -euo pipefail
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/cargo-apk-release.p12"
+          export CARGO_APK_RELEASE_KEYSTORE="$RUNNER_TEMP/cargo-apk-release.p12"
+          export CARGO_APK_RELEASE_KEYSTORE_PASSWORD="$ANDROID_KEY_PASSWORD"
           cargo apk build --release 2>&1 | tee build.log
 
       - name: Sign APK
