@@ -1,6 +1,18 @@
 # CI failure log
 
 ```
+
+[1m[33mwarning[0m[1m: falling back to `f32` as the trait bound `f32: From<f64>` is not satisfied[0m
+  [1m[94m--> [0msrc/app/widgets.rs:47:66
+   [1m[94m|[0m
+[1m[94m47[0m [1m[94m|[0m     style.visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, TEXT);
+   [1m[94m|[0m                                                                  [1m[33m^^^[0m [1m[33mhelp: explicitly specify the type as `f32`: `1.0_f32`[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mwarning[0m: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+   [1m[94m= [0m[1mnote[0m: for more information, see issue #154024 <https://github.com/rust-lang/rust/issues/154024>
+
+[1m[33mwarning[0m[1m: falling back to `f32` as the trait bound `f32: From<f64>` is not satisfied[0m
+  [1m[94m--> [0msrc/app/widgets.rs:51:60
    [1m[94m|[0m
 [1m[94m51[0m [1m[94m|[0m     style.visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, BORDER2);
    [1m[94m|[0m                                                            [1m[33m^^^[0m [1m[33mhelp: explicitly specify the type as `f32`: `1.0_f32`[0m
@@ -188,17 +200,5 @@
     [1m[94m|[0m [1m[92m^^^^^^^^^^^^^^^[0m
 
 [1m[33mwarning[0m: `holostore-native` (lib) generated 80 warnings (run `cargo fix --lib -p holostore-native` to apply 71 suggestions)
-[1m[92m    Finished[0m `release` profile [optimized] target(s) in 1m 11s
- 'lib/armeabi-v7a/libholostore_native.so'...
- 'lib/arm64-v8a/libholostore_native.so'...
-Verifying alignment of /home/runner/work/holo-store/holo-store/native/target/release/apk/holostore_native.apk (4)...
-      49 AndroidManifest.xml (OK - compressed)
-     912 lib/armeabi-v7a/libholostore_native.so (OK - compressed)
- 3193519 lib/arm64-v8a/libholostore_native.so (OK - compressed)
-Verification successful
-Signing `/home/runner/work/holo-store/holo-store/native/target/release/apk/holostore_native.apk` with keystore `/home/runner/work/_temp/cargo-apk-release.p12`
-
-thread 'main' (2551) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-subcommand-0.12.0/src/artifact.rs:51:23:
-Bin is not compatible with Cdylib
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+Error: Command `AR_aarch64-linux-android=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar CARGO_ENCODED_RUSTFLAGS=-Clink-arg=--target=aarch64-linux-android26\u{1f}-L\u{1f}/home/runner/work/holo-store/holo-store/native/target/cargo-apk-temp-extra-link-libraries CARGO_TARGET_AARCH64_LINUX_ANDROID_AR=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/clang CC_aarch64-linux-android=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/clang CFLAGS_aarch64-linux-android=--target=aarch64-linux-android26 CXXFLAGS_aarch64-linux-android=--target=aarch64-linux-android26 CXX_aarch64-linux-android=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ cargo build --target aarch64-linux-android --release` had a non-zero exit code.
 ```
