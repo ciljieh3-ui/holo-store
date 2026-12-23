@@ -1,6 +1,5 @@
 use super::*;
 
-
 pub(crate) fn setup_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert(
@@ -15,6 +14,16 @@ pub(crate) fn setup_fonts(ctx: &egui::Context) {
         "mono".into(),
         egui::FontData::from_static(include_bytes!("../../assets/fonts/JetBrainsMono.ttf")).into(),
     );
+    fonts.font_data.insert(
+        "serif".into(),
+        egui::FontData::from_static(include_bytes!("../../assets/fonts/InstrumentSerif-Regular.ttf"))
+            .into(),
+    );
+    fonts.font_data.insert(
+        "serif_italic".into(),
+        egui::FontData::from_static(include_bytes!("../../assets/fonts/InstrumentSerif-Italic.ttf"))
+            .into(),
+    );
     fonts
         .families
         .entry(FontFamily::Proportional)
@@ -26,6 +35,16 @@ pub(crate) fn setup_fonts(ctx: &egui::Context) {
         .entry(sora_family)
         .or_default()
         .insert(0, "sora".into());
+    fonts
+        .families
+        .entry(FontFamily::Name("serif".into()))
+        .or_default()
+        .insert(0, "serif".into());
+    fonts
+        .families
+        .entry(FontFamily::Name("serif_italic".into()))
+        .or_default()
+        .insert(0, "serif_italic".into());
     fonts
         .families
         .entry(FontFamily::Monospace)
@@ -43,29 +62,32 @@ pub(crate) fn setup_style(ctx: &egui::Context) {
     style.visuals.extreme_bg_color = CARD2;
     style.visuals.faint_bg_color = CARD2;
     style.visuals.window_stroke = Stroke::new(1.0, BORDER2);
+    style.visuals.window_corner_radius = CornerRadius::same(20);
     style.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, BORDER);
     style.visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, TEXT);
-    style.visuals.widgets.noninteractive.corner_radius = CornerRadius::same(10);
+    style.visuals.widgets.noninteractive.corner_radius = CornerRadius::same(12);
     style.visuals.widgets.inactive.bg_fill = CARD2;
     style.visuals.widgets.inactive.weak_bg_fill = CARD2;
     style.visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, BORDER2);
     style.visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, TEXT);
-    style.visuals.widgets.inactive.corner_radius = CornerRadius::same(10);
+    style.visuals.widgets.inactive.corner_radius = CornerRadius::same(12);
     style.visuals.widgets.hovered.bg_fill = SURFACE;
     style.visuals.widgets.hovered.weak_bg_fill = SURFACE;
-    style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, TEXT2);
+    style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, BORDER2);
     style.visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, TEXT);
-    style.visuals.widgets.hovered.corner_radius = CornerRadius::same(10);
+    style.visuals.widgets.hovered.corner_radius = CornerRadius::same(12);
     style.visuals.widgets.active.bg_fill = SURFACE;
     style.visuals.widgets.active.weak_bg_fill = SURFACE;
     style.visuals.widgets.active.fg_stroke = Stroke::new(1.0, TEXT);
-    style.visuals.widgets.active.corner_radius = CornerRadius::same(10);
-    style.visuals.selection.bg_fill = Color32::from_rgb(72, 72, 72);
+    style.visuals.widgets.active.corner_radius = CornerRadius::same(12);
+    style.visuals.selection.bg_fill = Color32::from_rgb(58, 58, 58);
     style.visuals.selection.stroke = Stroke::new(1.0, TEXT);
     style.visuals.text_cursor.stroke = Stroke::new(2.0, TEXT);
+    style.animation_time = 0.16;
     style.spacing.item_spacing = Vec2::new(8.0, 7.0);
     style.spacing.button_padding = Vec2::new(10.0, 7.0);
-    style.spacing.scroll.bar_width = 4.0;
+    style.spacing.scroll.bar_width = 3.0;
+    style.spacing.scroll.floating = true;
     ctx.set_style(style);
 }
 
@@ -73,9 +95,38 @@ pub(crate) fn sora(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("sora".into()))
 }
 
+pub(crate) fn serif(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("serif".into()))
+}
+
+pub(crate) fn serif_italic(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("serif_italic".into()))
+}
+
+pub(crate) fn mono(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Monospace)
+}
+
+/// Website body background: dark base with a fine dot grid.
+pub(crate) fn paint_dot_grid(ui: &egui::Ui) {
+    let rect = ui.max_rect();
+    let p = ui.painter();
+    let color = Color32::from_rgba_unmultiplied(237, 237, 237, 9);
+    let step = 18.0;
+    let mut yy = rect.top() + 4.0;
+    while yy < rect.bottom() {
+        let mut xx = rect.left() + 4.0;
+        while xx < rect.right() {
+            p.circle_filled(egui::pos2(xx, yy), 0.9, color);
+            xx += step;
+        }
+        yy += step;
+    }
+}
+
 pub(crate) fn centered<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let w = ui.available_width();
-    let cw = w.min(480.0);
+    let cw = (w - 32.0).clamp(200.0, 480.0);
     let pad = ((w - cw) / 2.0).max(0.0);
     ui.horizontal(|ui| {
         ui.add_space(pad);
@@ -88,26 +139,397 @@ pub(crate) fn centered<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> 
     .inner
 }
 
-pub(crate) fn icon_btn(ui: &mut egui::Ui, label: &str, size: f32) -> egui::Response {
-    ui.add(
-        egui::Button::new(RichText::new(label).size(14.0).color(TEXT))
-            .fill(Color32::TRANSPARENT)
-            .stroke(Stroke::NONE)
-            .corner_radius(10)
-            .min_size(Vec2::new(size, 36.0)),
-    )
+// ───────────── vector icons (match website line icons) ─────────────
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Icon {
+    Menu,
+    Gem,
+    Bell,
+    Cart,
+    Home,
+    Music,
+    Chat,
+    Gift,
+    Trophy,
+    List,
+    Heart,
+    Sparkle,
+    Upload,
+    Settings,
+    Send,
+    Close,
+    Back,
+    Search,
+    User,
+    Lock,
+    Copy,
+    Check,
+    Play,
+    Pause,
+    Prev,
+    Next,
+    Crown,
+}
+
+pub(crate) fn paint_icon(p: &egui::Painter, icon: Icon, rect: egui::Rect, color: Color32) {
+    let r = rect.shrink(rect.width() * 0.24);
+    let sw = (rect.width() * 0.075).clamp(1.3, 2.0);
+    let s = Stroke::new(sw, color);
+    let x = |t: f32| r.left() + r.width() * t;
+    let y = |t: f32| r.top() + r.height() * t;
+    let pt = |a: f32, b: f32| egui::pos2(x(a), y(b));
+    let poly = |pts: Vec<egui::Pos2>, closed: bool| {
+        if closed {
+            p.add(egui::Shape::closed_line(pts, s));
+        } else {
+            p.add(egui::Shape::line(pts, s));
+        }
+    };
+    match icon {
+        Icon::Menu => {
+            for t in [0.18, 0.5, 0.82] {
+                p.line_segment([pt(0.02, t), pt(0.98, t)], s);
+            }
+        }
+        Icon::Gem => {
+            poly(
+                vec![pt(0.10, 0.38), pt(0.32, 0.12), pt(0.68, 0.12), pt(0.90, 0.38), pt(0.5, 0.94)],
+                true,
+            );
+            p.line_segment([pt(0.10, 0.38), pt(0.90, 0.38)], s);
+            p.line_segment([pt(0.34, 0.38), pt(0.5, 0.94)], s);
+            p.line_segment([pt(0.66, 0.38), pt(0.5, 0.94)], s);
+        }
+        Icon::Bell => {
+            let mut pts = Vec::new();
+            for i in 0..=14 {
+                let a = std::f32::consts::PI + std::f32::consts::PI * (i as f32 / 14.0);
+                pts.push(egui::pos2(
+                    x(0.5) + r.width() * 0.32 * a.cos(),
+                    y(0.60) + r.height() * 0.50 * a.sin(),
+                ));
+            }
+            pts.push(pt(0.86, 0.80));
+            pts.push(pt(0.14, 0.80));
+            pts.push(pt(0.18, 0.60));
+            poly(pts, false);
+            p.line_segment([pt(0.42, 0.90), pt(0.58, 0.90)], s);
+        }
+        Icon::Cart => {
+            poly(
+                vec![
+                    pt(0.04, 0.10),
+                    pt(0.18, 0.10),
+                    pt(0.30, 0.66),
+                    pt(0.84, 0.66),
+                    pt(0.95, 0.26),
+                    pt(0.22, 0.26),
+                ],
+                false,
+            );
+            p.circle_stroke(pt(0.32, 0.88), r.width() * 0.07, s);
+            p.circle_stroke(pt(0.78, 0.88), r.width() * 0.07, s);
+        }
+        Icon::Home => {
+            poly(
+                vec![pt(0.06, 0.46), pt(0.5, 0.08), pt(0.94, 0.46), pt(0.94, 0.92), pt(0.06, 0.92)],
+                true,
+            );
+            poly(vec![pt(0.38, 0.92), pt(0.38, 0.58), pt(0.62, 0.58), pt(0.62, 0.92)], false);
+        }
+        Icon::Music => {
+            poly(vec![pt(0.36, 0.76), pt(0.36, 0.14), pt(0.90, 0.04), pt(0.90, 0.64)], false);
+            p.circle_stroke(pt(0.22, 0.76), r.width() * 0.14, s);
+            p.circle_stroke(pt(0.76, 0.64), r.width() * 0.14, s);
+        }
+        Icon::Chat => {
+            poly(
+                vec![
+                    pt(0.08, 0.10),
+                    pt(0.92, 0.10),
+                    pt(0.92, 0.68),
+                    pt(0.46, 0.68),
+                    pt(0.22, 0.94),
+                    pt(0.22, 0.68),
+                    pt(0.08, 0.68),
+                ],
+                true,
+            );
+        }
+        Icon::Gift => {
+            p.rect_stroke(
+                egui::Rect::from_min_max(pt(0.10, 0.42), pt(0.90, 0.94)),
+                CornerRadius::same(2),
+                s,
+                egui::StrokeKind::Inside,
+            );
+            p.rect_stroke(
+                egui::Rect::from_min_max(pt(0.04, 0.22), pt(0.96, 0.44)),
+                CornerRadius::same(2),
+                s,
+                egui::StrokeKind::Inside,
+            );
+            p.line_segment([pt(0.5, 0.20), pt(0.5, 0.94)], s);
+            p.circle_stroke(pt(0.36, 0.14), r.width() * 0.13, s);
+            p.circle_stroke(pt(0.64, 0.14), r.width() * 0.13, s);
+        }
+        Icon::Trophy => {
+            poly(
+                vec![pt(0.22, 0.06), pt(0.78, 0.06), pt(0.72, 0.42), pt(0.5, 0.60), pt(0.28, 0.42)],
+                true,
+            );
+            poly(vec![pt(0.22, 0.12), pt(0.04, 0.18), pt(0.08, 0.38), pt(0.26, 0.42)], false);
+            poly(vec![pt(0.78, 0.12), pt(0.96, 0.18), pt(0.92, 0.38), pt(0.74, 0.42)], false);
+            p.line_segment([pt(0.5, 0.60), pt(0.5, 0.82)], s);
+            p.line_segment([pt(0.30, 0.94), pt(0.70, 0.94)], s);
+            p.line_segment([pt(0.36, 0.82), pt(0.64, 0.82)], s);
+        }
+        Icon::List => {
+            p.rect_stroke(
+                egui::Rect::from_min_max(pt(0.14, 0.10), pt(0.86, 0.94)),
+                CornerRadius::same(3),
+                s,
+                egui::StrokeKind::Inside,
+            );
+            p.rect_stroke(
+                egui::Rect::from_min_max(pt(0.34, 0.03), pt(0.66, 0.20)),
+                CornerRadius::same(2),
+                s,
+                egui::StrokeKind::Inside,
+            );
+            for t in [0.46, 0.64, 0.80] {
+                p.line_segment([pt(0.30, t), pt(0.70, t)], s);
+            }
+        }
+        Icon::Heart => {
+            p.circle_stroke(pt(0.31, 0.34), r.width() * 0.23, s);
+            p.circle_stroke(pt(0.69, 0.34), r.width() * 0.23, s);
+            poly(vec![pt(0.12, 0.46), pt(0.5, 0.94), pt(0.88, 0.46)], false);
+        }
+        Icon::Sparkle => {
+            poly(
+                vec![
+                    pt(0.5, 0.02),
+                    pt(0.60, 0.40),
+                    pt(0.98, 0.5),
+                    pt(0.60, 0.60),
+                    pt(0.5, 0.98),
+                    pt(0.40, 0.60),
+                    pt(0.02, 0.5),
+                    pt(0.40, 0.40),
+                ],
+                true,
+            );
+        }
+        Icon::Upload => {
+            p.line_segment([pt(0.5, 0.74), pt(0.5, 0.08)], s);
+            poly(vec![pt(0.28, 0.30), pt(0.5, 0.08), pt(0.72, 0.30)], false);
+            poly(vec![pt(0.08, 0.60), pt(0.08, 0.94), pt(0.92, 0.94), pt(0.92, 0.60)], false);
+        }
+        Icon::Settings => {
+            for (t, k) in [(0.22, 0.32), (0.5, 0.68), (0.78, 0.42)] {
+                p.line_segment([pt(0.04, t), pt(0.96, t)], s);
+                p.circle_filled(pt(k, t), r.width() * 0.10, BG);
+                p.circle_stroke(pt(k, t), r.width() * 0.10, s);
+            }
+        }
+        Icon::Send => {
+            poly(
+                vec![pt(0.94, 0.06), pt(0.40, 0.86), pt(0.34, 0.56), pt(0.06, 0.48)],
+                true,
+            );
+            p.line_segment([pt(0.34, 0.56), pt(0.94, 0.06)], s);
+        }
+        Icon::Close => {
+            p.line_segment([pt(0.14, 0.14), pt(0.86, 0.86)], s);
+            p.line_segment([pt(0.86, 0.14), pt(0.14, 0.86)], s);
+        }
+        Icon::Back => {
+            p.line_segment([pt(0.90, 0.5), pt(0.12, 0.5)], s);
+            poly(vec![pt(0.42, 0.20), pt(0.12, 0.5), pt(0.42, 0.80)], false);
+        }
+        Icon::Search => {
+            p.circle_stroke(pt(0.42, 0.42), r.width() * 0.30, s);
+            p.line_segment([pt(0.66, 0.66), pt(0.94, 0.94)], s);
+        }
+        Icon::User => {
+            p.circle_stroke(pt(0.5, 0.28), r.width() * 0.20, s);
+            let mut pts = Vec::new();
+            for i in 0..=12 {
+                let a = std::f32::consts::PI + std::f32::consts::PI * (i as f32 / 12.0);
+                pts.push(egui::pos2(
+                    x(0.5) + r.width() * 0.40 * a.cos(),
+                    y(0.96) + r.height() * 0.42 * a.sin(),
+                ));
+            }
+            poly(pts, false);
+        }
+        Icon::Lock => {
+            p.rect_stroke(
+                egui::Rect::from_min_max(pt(0.14, 0.46), pt(0.86, 0.94)),
+                CornerRadius::same(3),
+                s,
+                egui::StrokeKind::Inside,
+            );
+            let mut pts = Vec::new();
+            for i in 0..=12 {
+                let a = std::f32::consts::PI + std::f32::consts::PI * (i as f32 / 12.0);
+                pts.push(egui::pos2(
+                    x(0.5) + r.width() * 0.24 * a.cos(),
+                    y(0.48) + r.height() * 0.30 * a.sin(),
+                ));
+            }
+            poly(pts, false);
+        }
+        Icon::Copy => {
+            p.rect_stroke(
+                egui::Rect::from_min_max(pt(0.34, 0.34), pt(0.92, 0.94)),
+                CornerRadius::same(2),
+                s,
+                egui::StrokeKind::Inside,
+            );
+            poly(vec![pt(0.10, 0.68), pt(0.10, 0.06), pt(0.68, 0.06), pt(0.68, 0.32)], false);
+        }
+        Icon::Check => {
+            poly(vec![pt(0.10, 0.56), pt(0.38, 0.84), pt(0.90, 0.20)], false);
+        }
+        Icon::Play => {
+            p.add(egui::Shape::closed_line(
+                vec![pt(0.26, 0.08), pt(0.90, 0.5), pt(0.26, 0.92)],
+                s,
+            ));
+        }
+        Icon::Pause => {
+            p.rect_filled(egui::Rect::from_min_max(pt(0.22, 0.10), pt(0.40, 0.90)), 1, color);
+            p.rect_filled(egui::Rect::from_min_max(pt(0.60, 0.10), pt(0.78, 0.90)), 1, color);
+        }
+        Icon::Prev => {
+            p.add(egui::Shape::closed_line(
+                vec![pt(0.78, 0.10), pt(0.26, 0.5), pt(0.78, 0.90)],
+                s,
+            ));
+            p.line_segment([pt(0.14, 0.10), pt(0.14, 0.90)], s);
+        }
+        Icon::Next => {
+            p.add(egui::Shape::closed_line(
+                vec![pt(0.22, 0.10), pt(0.74, 0.5), pt(0.22, 0.90)],
+                s,
+            ));
+            p.line_segment([pt(0.86, 0.10), pt(0.86, 0.90)], s);
+        }
+        Icon::Crown => {
+            poly(
+                vec![
+                    pt(0.08, 0.86),
+                    pt(0.04, 0.24),
+                    pt(0.30, 0.48),
+                    pt(0.5, 0.12),
+                    pt(0.70, 0.48),
+                    pt(0.96, 0.24),
+                    pt(0.92, 0.86),
+                ],
+                true,
+            );
+        }
+    }
+}
+
+pub(crate) fn icon_glyph(ui: &mut egui::Ui, icon: Icon, size: f32, color: Color32) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::click());
+    paint_icon(ui.painter(), icon, rect, color);
+    resp
+}
+
+/// Round icon button used in the header, music controls and dialogs.
+pub(crate) fn icon_button(
+    ui: &mut egui::Ui,
+    icon: Icon,
+    size: f32,
+    fill: Option<Color32>,
+    border: bool,
+    badge: Option<String>,
+) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(size, size), egui::Sense::click());
+    let p = ui.painter();
+    let c = rect.center();
+    if let Some(f) = fill {
+        p.circle_filled(c, size / 2.0, f);
+    }
+    if border {
+        p.circle_stroke(c, size / 2.0 - 0.5, Stroke::new(1.0, BORDER2));
+    }
+    if resp.hovered() {
+        p.circle_filled(c, size / 2.0, Color32::from_rgba_unmultiplied(255, 255, 255, 14));
+    }
+    if resp.is_pointer_button_down_on() {
+        p.circle_filled(c, size / 2.0, Color32::from_rgba_unmultiplied(255, 255, 255, 22));
+    }
+    paint_icon(p, icon, rect, TEXT);
+    if let Some(b) = badge {
+        if !b.is_empty() {
+            let bw = (b.chars().count() as f32 * 6.0 + 8.0).max(16.0);
+            let br = egui::Rect::from_min_size(
+                egui::pos2(rect.right() - bw - 1.0, rect.top() - 1.0),
+                Vec2::new(bw, 15.0),
+            );
+            p.rect_filled(br, CornerRadius::same(8), Color32::from_rgb(220, 72, 72));
+            p.text(
+                br.center(),
+                egui::Align2::CENTER_CENTER,
+                b,
+                egui::FontId::new(9.0, FontFamily::Proportional),
+                Color32::WHITE,
+            );
+        }
+    }
+    resp
+}
+
+/// Square/rounded icon button (hamburger, logo, drawer close).
+pub(crate) fn square_icon_button(
+    ui: &mut egui::Ui,
+    icon: Icon,
+    size: f32,
+    radius: u8,
+    fill: Color32,
+    border: bool,
+) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(size, size), egui::Sense::click());
+    let p = ui.painter();
+    let cr = CornerRadius::same(radius);
+    p.rect_filled(rect, cr, fill);
+    if border {
+        p.rect_stroke(rect, cr, Stroke::new(1.0, BORDER2), egui::StrokeKind::Inside);
+    }
+    if resp.hovered() {
+        p.rect_filled(rect, cr, Color32::from_rgba_unmultiplied(255, 255, 255, 12));
+    }
+    if resp.is_pointer_button_down_on() {
+        p.rect_filled(rect, cr, Color32::from_rgba_unmultiplied(255, 255, 255, 20));
+    }
+    paint_icon(p, icon, rect.shrink(size * 0.12), ACCENT3);
+    resp
+}
+
+pub(crate) fn icon_btn(ui: &mut egui::Ui, _label: &str, size: f32) -> egui::Response {
+    // Kept for compatibility; label is ignored and a plain menu glyph is painted.
+    icon_glyph(ui, Icon::Menu, size * 0.6, TEXT)
 }
 
 pub(crate) fn drawer_item(ui: &mut egui::Ui, label: &str, desc: &str, width: f32) -> egui::Response {
     let resp = Frame::new()
         .fill(Color32::TRANSPARENT)
-        .corner_radius(10)
-        .inner_margin(Margin::symmetric(6, 7))
+        .corner_radius(12)
+        .inner_margin(Margin::symmetric(8, 8))
         .show(ui, |ui| {
-            ui.set_width((width - 12.0).max(100.0));
-            ui.vertical(|ui| {
-                ui.label(RichText::new(label).size(13.0).color(TEXT));
-                ui.label(RichText::new(desc).size(10.5).color(TEXT3));
+            ui.set_width((width - 16.0).max(100.0));
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.label(RichText::new(label).size(13.5).strong().color(TEXT));
+                    ui.label(RichText::new(desc).size(11.0).color(TEXT3));
+                });
             });
         })
         .response;
@@ -124,24 +546,40 @@ pub(crate) fn text_input(ui: &mut egui::Ui, value: &mut String, hint: &str, pass
     };
     ui.add(
         te.desired_width(f32::INFINITY)
-            .font(FontId::new(13.0, FontFamily::Proportional))
+            .font(FontId::new(13.5, FontFamily::Proportional))
             .text_color(TEXT)
-            .margin(Margin::symmetric(10, 9)),
+            .margin(Margin::symmetric(12, 10)),
     )
 }
 
 pub(crate) fn pill_btn(ui: &mut egui::Ui, label: &str, primary: bool) -> egui::Response {
     let (fill, color, stroke) = if primary {
-        (TEXT, INK, Stroke::NONE)
+        (Color32::from_rgb(242, 242, 242), INK, Stroke::NONE)
     } else {
-        (CARD2, TEXT, Stroke::new(1.0, BORDER2))
+        (Color32::TRANSPARENT, ACCENT3, Stroke::new(1.0, BORDER2))
     };
     ui.add(
-        egui::Button::new(RichText::new(label).size(12.5).color(color).strong())
+        egui::Button::new(RichText::new(label).size(13.0).color(color).strong())
             .fill(fill)
             .stroke(stroke)
-            .corner_radius(12)
-            .min_size(Vec2::new(ui.available_width(), 42.0)),
+            .corner_radius(24)
+            .min_size(Vec2::new(ui.available_width(), 46.0)),
+    )
+}
+
+/// Small pill button like the website `.btn-card` (DETAIL / + KERANJANG).
+pub(crate) fn card_btn(ui: &mut egui::Ui, label: &str, primary: bool, width: f32, height: f32) -> egui::Response {
+    let (fill, color, stroke) = if primary {
+        (Color32::from_rgba_unmultiplied(165, 165, 165, 31), ACCENT3, Stroke::new(1.0, BORDER2))
+    } else {
+        (Color32::TRANSPARENT, TEXT2, Stroke::new(1.0, BORDER2))
+    };
+    ui.add_sized(
+        [width, height],
+        egui::Button::new(RichText::new(label).size(9.5).color(color).strong())
+            .fill(fill)
+            .stroke(stroke)
+            .corner_radius(24),
     )
 }
 
@@ -153,17 +591,29 @@ pub(crate) fn back_btn(ui: &mut egui::Ui, label: &str) -> egui::Response {
     )
 }
 
+/// Page heading like the website `.testi-header h2` (Instrument Serif).
+pub(crate) fn page_title(ui: &mut egui::Ui, title: &str, subtitle: &str) {
+    ui.label(RichText::new(title).font(serif(28.0)).color(TEXT));
+    ui.label(RichText::new(subtitle).size(12.5).color(TEXT2));
+}
+
+pub(crate) fn section_heading(ui: &mut egui::Ui, title: &str, subtitle: &str) {
+    ui.label(RichText::new(title).font(serif(28.0)).color(TEXT));
+    ui.label(RichText::new(subtitle).size(12.5).color(TEXT2));
+}
+
 pub(crate) fn empty_box(ui: &mut egui::Ui, icon: &str, title: &str) {
     Frame::new()
         .fill(CARD)
         .stroke(Stroke::new(1.0, BORDER))
-        .corner_radius(16)
+        .corner_radius(20)
         .inner_margin(Margin::same(24))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.vertical_centered(|ui| {
-                ui.label(RichText::new(icon).size(30.0).color(TEXT3));
-                ui.label(RichText::new(title).font(sora(13.0)).color(TEXT2));
+                ui.label(RichText::new(icon).size(26.0).color(TEXT3));
+                ui.add_space(4.0);
+                ui.label(RichText::new(title).font(serif(20.0)).color(TEXT2));
             });
         });
 }
@@ -184,7 +634,7 @@ pub(crate) fn order_card(ui: &mut egui::Ui, o: &OrderRow) {
     Frame::new()
         .fill(CARD)
         .stroke(Stroke::new(1.0, BORDER))
-        .corner_radius(14)
+        .corner_radius(16)
         .inner_margin(Margin::same(14))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -357,10 +807,11 @@ pub(crate) fn fmt_music_time(sec: f64) -> String {
 /// External link row/button used on Free Center, Notifs and Pending pages.
 pub(crate) fn link_btn(ui: &mut egui::Ui, label: &str) -> egui::Response {
     ui.add(
-        egui::Button::new(RichText::new(label).size(12.0).color(INK).strong())
-            .fill(TEXT)
-            .corner_radius(10)
-            .min_size(Vec2::new(ui.available_width().min(220.0), 36.0)),
+        egui::Button::new(RichText::new(label).size(11.5).color(ACCENT3).strong())
+            .fill(Color32::from_rgba_unmultiplied(165, 165, 165, 31))
+            .stroke(Stroke::new(1.0, BORDER2))
+            .corner_radius(24)
+            .min_size(Vec2::new(ui.available_width().min(240.0), 42.0)),
     )
 }
 
@@ -370,5 +821,5 @@ pub(crate) fn preview_image(ui: &mut egui::Ui, tex: &egui::TextureHandle, max_w:
     ui.add(
         egui::Image::new((tex.id(), size * scale))
             .corner_radius(10),
-    );
+    )
 }
