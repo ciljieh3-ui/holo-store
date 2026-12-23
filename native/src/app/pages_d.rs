@@ -21,17 +21,46 @@ impl App {
         } else {
             (WARNING, Icon::Clock)
         };
+        let now_t = ui.ctx().input(|i| i.time) as f32;
+        let page_t = ui
+            .ctx()
+            .data(|d| d.get_temp::<Instant>(egui::Id::new("page_at")))
+            .map(|t| (t.elapsed().as_secs_f32() / 0.55).clamp(0.0, 1.0))
+            .unwrap_or(1.0);
+        let pop = 0.70 + 0.30 * back_out(page_t);
         ui.add_space(6.0);
         ui.vertical_centered(|ui| {
             let (irect, _) = ui.allocate_exact_size(Vec2::splat(76.0), egui::Sense::hover());
             let p = ui.painter();
-            p.circle_filled(irect.center(), 38.0, Color32::from_rgba_unmultiplied(165, 165, 165, 22));
+            let c = irect.center();
+            if !paid && !rejected {
+                // Two slow sonar rings while the order waits for confirmation.
+                for k in 0..2 {
+                    let ph = (now_t * 0.75 + k as f32 * 0.5).fract();
+                    let rr = 38.0 + ph * 24.0;
+                    let ra = (1.0 - ph) * (1.0 - ph) * 85.0;
+                    p.circle_stroke(
+                        c,
+                        rr,
+                        Stroke::new(1.3, Color32::from_rgba_unmultiplied(245, 158, 11, ra as u8)),
+                    );
+                }
+            }
+            if paid {
+                p.circle_stroke(
+                    c,
+                    43.0 + (now_t * 2.2).sin() * 1.5,
+                    Stroke::new(1.2, Color32::from_rgba_unmultiplied(126, 231, 135, 46)),
+                );
+            }
+            p.circle_filled(c, 38.0, Color32::from_rgba_unmultiplied(165, 165, 165, 22));
             p.circle_stroke(
-                irect.center(),
+                c,
                 37.5,
                 Stroke::new(1.0, Color32::from_rgba_unmultiplied(165, 165, 165, 80)),
             );
-            paint_icon(p, icon, irect, accent);
+            let icon_rect = egui::Rect::from_center_size(c, Vec2::splat(76.0 * pop));
+            paint_icon(p, icon, icon_rect, accent);
             ui.add_space(12.0);
             ui.label(
                 RichText::new(if paid {
@@ -242,11 +271,23 @@ impl App {
                 .inner_margin(Margin::same(16))
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(
-                        RichText::new("SEDANG DIPUTAR")
-                            .font(mono(9.0))
-                            .color(TEXT3),
-                    );
+                    let now_t = ui.ctx().input(|i| i.time) as f32;
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            RichText::new("SEDANG DIPUTAR")
+                                .font(mono(9.0))
+                                .color(TEXT3),
+                        );
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            equalizer(
+                                ui,
+                                30.0,
+                                14.0,
+                                now_t,
+                                self.music_state == MusicState::Playing,
+                            );
+                        });
+                    });
                     ui.add_space(4.0);
                     ui.label(RichText::new(&cur.title).font(sora(14.0)).color(TEXT));
                     ui.label(RichText::new(&cur.channel).size(11.5).color(TEXT3));
@@ -460,7 +501,15 @@ impl App {
                     });
                 })
                 .response;
-            if resp.interact(egui::Sense::click()).clicked() {
+            let resp = resp.interact(egui::Sense::click());
+            let hov = ui.ctx().animate_bool_with_time_and_easing(
+                resp.id.with("music_hov"),
+                resp.hovered(),
+                0.18,
+                egui::emath::easing::cubic_out,
+            );
+            paint_hover_ring(ui, resp.rect, 16, hov);
+            if resp.clicked() {
                 self.music_play(r);
             }
             ui.add_space(7.0);
