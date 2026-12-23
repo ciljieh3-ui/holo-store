@@ -1,6 +1,6 @@
 [package]
 name = "holostore-native"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2021"
 description = "HoloStore — native Android app (Rust + egui)"
 publish = false
