@@ -1,52 +1,6 @@
 use super::*;
 
 impl App {
-    pub(crate) fn splash_ui(&mut self, ctx: &egui::Context, elapsed: Duration) {
-        let left = Duration::from_millis(1050).saturating_sub(elapsed);
-        let alpha = (left.as_secs_f32() / 0.30).clamp(0.0, 1.0);
-        let screen = ctx.screen_rect();
-        let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("splash")));
-        p.rect_filled(screen, CornerRadius::ZERO, BG);
-        let c = screen.center();
-        // Soft floating bubbles, like the website splash.
-        let t = elapsed.as_secs_f32();
-        for (dx, dy, rad, phase) in [
-            (-130.0, -220.0, 55.0, 0.0),
-            (120.0, -170.0, 38.0, 1.2),
-            (-110.0, 190.0, 30.0, 2.4),
-            (125.0, 230.0, 46.0, 0.8),
-            (5.0, -270.0, 20.0, 1.8),
-        ] {
-            let off = (t * 1.6 + phase).sin() * 10.0;
-            let pos = egui::pos2(c.x + dx, c.y + dy + off);
-            p.circle_filled(pos, rad, Color32::from_rgba_unmultiplied(255, 255, 255, 10));
-            p.circle_stroke(pos, rad, Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 16)));
-        }
-        let a = |v: u8| ((v as f32) * alpha) as u8;
-        let logo = egui::Rect::from_center_size(egui::pos2(c.x, c.y - 50.0), Vec2::splat(72.0));
-        p.rect_filled(logo, CornerRadius::same(22), Color32::from_rgba_unmultiplied(236, 236, 236, a(255)));
-        paint_icon(
-            &p,
-            Icon::Gem,
-            logo.shrink(20.0),
-            Color32::from_rgba_unmultiplied(10, 10, 10, a(255)),
-        );
-        p.text(
-            egui::pos2(c.x, c.y + 30.0),
-            Align2::CENTER_CENTER,
-            "HOLOSTORE",
-            sora(26.0),
-            Color32::from_rgba_unmultiplied(242, 242, 242, a(255)),
-        );
-        p.text(
-            egui::pos2(c.x, c.y + 58.0),
-            Align2::CENTER_CENTER,
-            "KATALOG DIGITAL",
-            mono(10.0),
-            Color32::from_rgba_unmultiplied(173, 173, 173, a(255)),
-        );
-    }
-
     pub(crate) fn header(&mut self, ctx: &egui::Context) {
         let logged_in = self.session.is_some();
         let name = self.display_name();
@@ -157,9 +111,16 @@ impl App {
     }
 
     pub(crate) fn drawer_ui(&mut self, ctx: &egui::Context) {
-        if !self.drawer {
+        let t = ctx.animate_bool_with_time_and_easing(
+            egui::Id::new("drawer_anim"),
+            self.drawer,
+            0.36,
+            egui::emath::easing::cubic_out,
+        );
+        if !self.drawer && t < 0.01 {
             return;
         }
+        let closing = !self.drawer;
         let screen = ctx.screen_rect();
         let width = (screen.width() * 0.84).clamp(280.0, 360.0);
         let logged_in = self.session.is_some();
@@ -180,17 +141,26 @@ impl App {
             .show(ctx, |ui| {
                 let full = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), screen.size());
                 let bg = ui.allocate_rect(full, egui::Sense::click());
-                ui.painter()
-                    .rect_filled(full, CornerRadius::ZERO, Color32::from_black_alpha(190));
+                ui.painter().rect_filled(
+                    full,
+                    CornerRadius::ZERO,
+                    Color32::from_black_alpha((190.0 * t) as u8),
+                );
+                let offset = -(1.0 - t) * (width + 28.0);
                 let drawer_rect =
-                    egui::Rect::from_min_size(egui::pos2(0.0, 0.0), Vec2::new(width, screen.height()));
+                    egui::Rect::from_min_size(egui::pos2(offset, 0.0), Vec2::new(width, screen.height()));
                 let mut child = ui.new_child(
                     egui::UiBuilder::new()
                         .max_rect(drawer_rect)
                         .layout(Layout::top_down(Align::Min)),
                 );
+                child.set_opacity(t);
+                if closing {
+                    child.disable();
+                }
                 Frame::new()
                     .fill(CARD)
+                    .corner_radius(CornerRadius { nw: 0, ne: 22, sw: 0, se: 22 })
                     .inner_margin(Margin::symmetric(16, 14))
                     .show(&mut child, |ui| {
                         ui.set_width(width - 32.0);
@@ -349,7 +319,7 @@ impl App {
                             }
                         });
                     });
-                if bg.clicked() {
+                if bg.clicked() && !closing && t > 0.6 {
                     close = true;
                 }
             });
@@ -374,8 +344,20 @@ impl App {
     }
 
     pub(crate) fn auth_modal(&mut self, ctx: &egui::Context) {
-        if !self.auth_open {
+        let t = ctx.animate_bool_with_time_and_easing(
+            egui::Id::new("auth_anim"),
+            self.auth_open,
+            0.28,
+            egui::emath::easing::cubic_out,
+        );
+        if !self.auth_open && t < 0.01 {
             return;
+        }
+        let closing = !self.auth_open;
+        let dim = (t * 150.0) as u8;
+        if dim > 0 {
+            let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("auth_dim")));
+            p.rect_filled(ctx.screen_rect(), CornerRadius::ZERO, Color32::from_black_alpha(dim));
         }
         let mut close = false;
         let mut submit = false;
@@ -385,15 +367,20 @@ impl App {
             .title_bar(false)
             .collapsible(false)
             .resizable(false)
-            .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
+            .order(egui::Order::Foreground)
+            .anchor(Align2::CENTER_CENTER, [0.0, (1.0 - t) * 20.0])
             .frame(
                 Frame::new()
                     .fill(CARD)
-                    .stroke(Stroke::new(1.0, BORDER2))
+                    .stroke(Stroke::new(1.0, lerp_color(BORDER2, ACCENT3, t * 0.35)))
                     .corner_radius(22)
                     .inner_margin(Margin::same(18)),
             )
             .show(ctx, |ui| {
+                ui.set_opacity(t);
+                if closing {
+                    ui.disable();
+                }
                 ui.set_width(330.0);
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("HOLOSTORE ACCOUNT").font(mono(9.5)).color(TEXT3));
@@ -520,13 +507,25 @@ impl App {
     }
 
     pub(crate) fn account_modal(&mut self, ctx: &egui::Context) {
-        if !self.account_open {
+        let t = ctx.animate_bool_with_time_and_easing(
+            egui::Id::new("account_anim"),
+            self.account_open,
+            0.28,
+            egui::emath::easing::cubic_out,
+        );
+        if !self.account_open && t < 0.01 {
             return;
         }
+        let closing = !self.account_open;
         let Some(session) = self.session.clone() else {
             self.account_open = false;
             return;
         };
+        let dim = (t * 150.0) as u8;
+        if dim > 0 {
+            let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("account_dim")));
+            p.rect_filled(ctx.screen_rect(), CornerRadius::ZERO, Color32::from_black_alpha(dim));
+        }
         let mut close = false;
         let mut save_name = false;
         let mut save_pw = false;
@@ -535,15 +534,20 @@ impl App {
             .title_bar(false)
             .collapsible(false)
             .resizable(false)
-            .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
+            .order(egui::Order::Foreground)
+            .anchor(Align2::CENTER_CENTER, [0.0, (1.0 - t) * 20.0])
             .frame(
                 Frame::new()
                     .fill(CARD)
-                    .stroke(Stroke::new(1.0, BORDER2))
+                    .stroke(Stroke::new(1.0, lerp_color(BORDER2, ACCENT3, t * 0.35)))
                     .corner_radius(22)
                     .inner_margin(Margin::same(18)),
             )
             .show(ctx, |ui| {
+                ui.set_opacity(t);
+                if closing {
+                    ui.disable();
+                }
                 ui.set_width(330.0);
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("HOLOSTORE ACCOUNT").font(mono(9.5)).color(TEXT3));
@@ -688,9 +692,16 @@ impl App {
             self.toast = None;
             return;
         }
+        let e = at.elapsed().as_secs_f32();
+        let enter = ease_out_quint((e / 0.20).clamp(0.0, 1.0));
+        let leave = ((2200.0 / 1000.0 - e) / 0.26).clamp(0.0, 1.0);
+        let alpha = enter.min(leave);
+        let y_off = -28.0 + (1.0 - enter) * 26.0;
         egui::Area::new(egui::Id::new("toast"))
-            .anchor(Align2::CENTER_BOTTOM, [0.0, -28.0])
+            .order(egui::Order::Foreground)
+            .anchor(Align2::CENTER_BOTTOM, [0.0, y_off])
             .show(ctx, |ui| {
+                ui.set_opacity(alpha);
                 Frame::new()
                     .fill(Color32::from_rgb(28, 28, 28))
                     .stroke(Stroke::new(1.0, BORDER2))
@@ -700,7 +711,7 @@ impl App {
                         ui.label(RichText::new(format!("✓ {msg}")).size(12.5).color(TEXT));
                     });
             });
-        ctx.request_repaint_after(Duration::from_millis(200));
+        ctx.request_repaint_after(Duration::from_millis(16));
     }
 }
 
@@ -755,5 +766,21 @@ fn drawer_row(
             });
         })
         .response;
-    resp.interact(egui::Sense::click())
+    let resp = resp.interact(egui::Sense::click());
+    let hov = ui.ctx().animate_bool_with_time_and_easing(
+        resp.id.with("row_hov"),
+        resp.hovered(),
+        0.16,
+        egui::emath::easing::cubic_out,
+    );
+    let press = ui.ctx().animate_bool_with_time(resp.id.with("row_press"), resp.is_pointer_button_down_on(), 0.09);
+    if hov > 0.001 || press > 0.001 {
+        let a = (14.0 * hov + 16.0 * press) as u8;
+        ui.painter().rect_filled(
+            resp.rect,
+            CornerRadius::same(12),
+            Color32::from_rgba_unmultiplied(255, 255, 255, a),
+        );
+    }
+    resp
 }
