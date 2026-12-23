@@ -18,6 +18,8 @@ use crate::audio::MusicEngine;
 use crate::platform::{self, PickOutcome};
 
 use widgets::*;
+use motion::*;
+use icons::*;
 
 // Palette from the live website (web theme layer).
 const BG: Color32 = Color32::from_rgb(6, 9, 8);
@@ -334,7 +336,11 @@ impl eframe::App for App {
 
         self.header(ctx);
 
-        // Page enter animation: small slide up + fade, like the website .page.active.
+        // Keep the background glows, dust and micro-animations alive at ~30 fps.
+        let now_time = ctx.input(|i| i.time) as f32;
+        ctx.request_repaint_after(Duration::from_millis(33));
+
+        // Page enter animation: slide up + fade + a soft veil, like the website .page.active.
         let mut page_at = Instant::now();
         let current_page = self.page;
         ctx.data_mut(|d| {
@@ -346,8 +352,8 @@ impl eframe::App for App {
                 page_at = t;
             }
         });
-        let anim_t = (page_at.elapsed().as_secs_f32() / 0.30).clamp(0.0, 1.0);
-        let anim_e = 1.0 - (1.0 - anim_t).powi(3);
+        let anim_t = (page_at.elapsed().as_secs_f32() / 0.46).clamp(0.0, 1.0);
+        let anim_e = ease_out_quint(anim_t);
         if anim_t < 1.0 {
             ctx.request_repaint_after(Duration::from_millis(16));
         }
@@ -355,13 +361,14 @@ impl eframe::App for App {
         egui::CentralPanel::default()
             .frame(Frame::new().fill(BG))
             .show(ctx, |ui| {
+                paint_ambient(ui, now_time);
                 paint_dot_grid(ui);
                 ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         centered(ui, |ui| {
-                            ui.multiply_opacity(anim_e);
-                            ui.add_space(8.0 + (1.0 - anim_e) * 16.0);
+                            ui.multiply_opacity(0.12 + 0.88 * anim_e);
+                            ui.add_space(8.0 + (1.0 - anim_e) * 26.0);
                             match self.page {
                                 Page::Home => self.page_home(ui),
                                 Page::Product => self.page_product(ui),
@@ -387,6 +394,15 @@ impl eframe::App for App {
                             ui.add_space(40.0);
                         });
                     });
+                // Soft cross-fade veil so the page swap never feels abrupt.
+                let veil = (1.0 - (page_at.elapsed().as_secs_f32() / 0.22).clamp(0.0, 1.0)).powi(2);
+                if veil > 0.002 {
+                    ui.painter().rect_filled(
+                        ui.max_rect(),
+                        CornerRadius::ZERO,
+                        Color32::from_rgba_unmultiplied(6, 9, 8, (veil * 255.0) as u8),
+                    );
+                }
             });
 
         self.drawer_ui(ctx);
@@ -397,10 +413,13 @@ impl eframe::App for App {
 }
 
 mod chrome;
+mod icons;
 mod logic;
+mod motion;
 mod pages_a;
 mod pages_b;
 mod pages_c;
 mod pages_d;
 mod pages_e;
+mod splash;
 mod widgets;
