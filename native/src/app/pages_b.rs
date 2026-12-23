@@ -1,4 +1,3 @@
-use super::logic::{is_paid_status, is_rejected_status};
 use super::*;
 
 impl App {
@@ -428,50 +427,5 @@ impl App {
                 self.submit_payment();
             }
         }
-    }
-
-    pub(crate) fn page_pending(&mut self, ui: &mut egui::Ui) {
-        let Some(o) = self.active_order.clone() else {
-            ui.label(RichText::new("Belum ada pesanan aktif.").color(TEXT2));
-            ui.add_space(8.0);
-            if pill_btn(ui, "KEMBALI KE BERANDA", true).clicked() {
-                self.go(Page::Home);
-            }
-            return;
-        };
-        let paid = is_paid_status(&o.status);
-        let rejected = is_rejected_status(&o.status);
-        let w = ui.available_width();
-        let (accent, icon) = if paid {
-            (SUCCESS, Icon::Check)
-        } else if rejected {
-            (DANGER, Icon::Close)
-        } else {
-            (WARNING, Icon::Clock)
-        };
-        ui.add_space(6.0);
-        ui.vertical_centered(|ui| {
-            let (irect, _) = ui.allocate_exact_size(Vec2::splat(76.0), egui::Sense::hover());
-            let p = ui.painter();
-            p.circle_filled(irect.center(), 38.0, Color32::from_rgba_unmultiplied(165, 165, 165, 22));
-            p.circle_stroke(
-                irect.center(),
-                37.5,
-                Stroke::new(1.0, Color32::from_rgba_unmultiplied(165, 165, 165, 80)),
-            );
-            paint_icon(irect_placeholder);
-            ui.add_space(12.0);
-            ui.label(
-                RichText::new(if paid {
-                    "PEMBAYARAN BERHASIL!"
-                } else if rejected {
-                    "PESANAN DITOLAK"
-                } else {
-                    "MENUNGGU KONFIRMASI"
-                })
-                .font(serif(28.0))
-                .color(TEXT),
-            );
-        });
     }
 }
