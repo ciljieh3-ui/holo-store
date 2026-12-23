@@ -1,6 +1,7 @@
 # CI failure log
 
 ```
+    [1m[94m|[0m
 [1m[94m553[0m [1m[94m|[0m                 .stroke(Stroke::new(1.0, BORDER))
     [1m[94m|[0m                                     [1m[33m^^^[0m [1m[33mhelp: explicitly specify the type as `f32`: `1.0_f32`[0m
     [1m[94m|[0m
@@ -196,9 +197,8 @@
 [1m[94m818[0m [1m[94m| [0mpub(crate) fn preview_image(ui: &mut egui::Ui, tex: &egui::TextureHandle, max_w: f32, max_h: f32)[92m -> eframe::egui::Response[0m {
     [1m[94m|[0m                                                                                                   [92m+++++++++++++++++++++++++[0m
 
-[1mSome errors have detailed explanations: E0308, E0599.[0m
-[1mFor more information about an error, try `rustc --explain E0308`.[0m
-[1m[33mwarning[0m: `holostore-native` (lib) generated 77 warnings
-[1m[91merror[0m: could not compile `holostore-native` (lib) due to 2 previous errors; 77 warnings emitted
+[1mFor more information about this error, try `rustc --explain E0308`.[0m
+[1m[33mwarning[0m: `holostore-native` (lib) generated 79 warnings
+[1m[91merror[0m: could not compile `holostore-native` (lib) due to 1 previous error; 79 warnings emitted
 Error: Command `AR_aarch64-linux-android=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar CARGO_ENCODED_RUSTFLAGS=-Clink-arg=--target=aarch64-linux-android26\u{1f}-L\u{1f}/home/runner/work/holo-store/holo-store/native/target/cargo-apk-temp-extra-link-libraries CARGO_TARGET_AARCH64_LINUX_ANDROID_AR=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/clang CC_aarch64-linux-android=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/clang CFLAGS_aarch64-linux-android=--target=aarch64-linux-android26 CXXFLAGS_aarch64-linux-android=--target=aarch64-linux-android26 CXX_aarch64-linux-android=/usr/local/lib/android/sdk/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ cargo build --target aarch64-linux-android --release` had a non-zero exit code.
 ```
