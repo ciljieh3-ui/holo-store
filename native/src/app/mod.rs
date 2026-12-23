@@ -19,18 +19,21 @@ use crate::platform::{self, PickOutcome};
 
 use widgets::*;
 
-const BG: Color32 = Color32::from_rgb(10, 10, 10);
-const CARD: Color32 = Color32::from_rgb(22, 22, 22);
-const CARD2: Color32 = Color32::from_rgb(28, 28, 28);
-const SURFACE: Color32 = Color32::from_rgb(46, 46, 46);
-const BORDER: Color32 = Color32::from_rgb(42, 42, 42);
-const BORDER2: Color32 = Color32::from_rgb(64, 64, 64);
+// Palette from the live website (web theme layer).
+const BG: Color32 = Color32::from_rgb(6, 9, 8);
+const BG2: Color32 = Color32::from_rgb(11, 12, 12);
+const CARD: Color32 = Color32::from_rgb(14, 14, 14);
+const CARD2: Color32 = Color32::from_rgb(19, 19, 19);
+const SURFACE: Color32 = Color32::from_rgb(26, 27, 26);
+const BORDER: Color32 = Color32::from_rgb(30, 32, 31);
+const BORDER2: Color32 = Color32::from_rgb(46, 48, 47);
 const TEXT: Color32 = Color32::from_rgb(242, 242, 242);
-const TEXT2: Color32 = Color32::from_rgb(184, 184, 184);
-const TEXT3: Color32 = Color32::from_rgb(120, 120, 120);
+const TEXT2: Color32 = Color32::from_rgb(173, 173, 173);
+const TEXT3: Color32 = Color32::from_rgb(133, 133, 133);
+const ACCENT3: Color32 = Color32::from_rgb(208, 208, 208);
 const INK: Color32 = Color32::from_rgb(10, 10, 10);
 const DANGER: Color32 = Color32::from_rgb(239, 68, 68);
-const SUCCESS: Color32 = Color32::from_rgb(74, 222, 128);
+const SUCCESS: Color32 = Color32::from_rgb(126, 231, 135);
 const WARNING: Color32 = Color32::from_rgb(245, 158, 11);
 
 const ADMIN_TG: &str = "@ciljiehxit";
@@ -316,16 +319,49 @@ impl eframe::App for App {
             ctx.request_repaint_after(Duration::from_millis(80));
         }
 
+        // Splash screen for the first second, like the website.
+        let started = ctx.data(|d| d.get_temp::<Instant>(egui::Id::new("app_started"))).unwrap_or_else(|| {
+            let now = Instant::now();
+            ctx.data_mut(|d| d.insert_temp(egui::Id::new("app_started"), now));
+            now
+        });
+        let splash_elapsed = started.elapsed();
+        if splash_elapsed < Duration::from_millis(1050) {
+            self.splash_ui(ctx, splash_elapsed);
+            ctx.request_repaint_after(Duration::from_millis(16));
+            return;
+        }
+
         self.header(ctx);
+
+        // Page enter animation: small slide up + fade, like the website .page.active.
+        let mut page_at = Instant::now();
+        let current_page = self.page;
+        ctx.data_mut(|d| {
+            if d.get_temp::<Page>(egui::Id::new("page_seen")) != Some(current_page) {
+                d.insert_temp(egui::Id::new("page_seen"), current_page);
+                d.insert_temp(egui::Id::new("page_at"), Instant::now());
+            }
+            if let Some(t) = d.get_temp::<Instant>(egui::Id::new("page_at")) {
+                page_at = t;
+            }
+        });
+        let anim_t = (page_at.elapsed().as_secs_f32() / 0.30).clamp(0.0, 1.0);
+        let anim_e = 1.0 - (1.0 - anim_t).powi(3);
+        if anim_t < 1.0 {
+            ctx.request_repaint_after(Duration::from_millis(16));
+        }
 
         egui::CentralPanel::default()
             .frame(Frame::new().fill(BG))
             .show(ctx, |ui| {
+                paint_dot_grid(ui);
                 ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         centered(ui, |ui| {
-                            ui.add_space(8.0);
+                            ui.multiply_opacity(anim_e);
+                            ui.add_space(8.0 + (1.0 - anim_e) * 16.0);
                             match self.page {
                                 Page::Home => self.page_home(ui),
                                 Page::Product => self.page_product(ui),
