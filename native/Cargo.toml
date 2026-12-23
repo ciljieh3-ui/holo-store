@@ -7,7 +7,7 @@ publish = false
 
 [lib]
 name = "holostore_native"
-crate-type = ["cdylib", "rlib"]
+crate-type = ["cdylib"]
 
 [[bin]]
 name = "holostore-native"
