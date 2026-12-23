@@ -401,4 +401,6 @@ mod logic;
 mod pages_a;
 mod pages_b;
 mod pages_c;
+mod pages_d;
+mod pages_e;
 mod widgets;
