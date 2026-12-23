@@ -67,121 +67,125 @@ impl App {
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
                 for p in products.iter().skip(i).take(2) {
-                    let in_wish = self.wishlist.contains(&p.key);
-                    Frame::new()
-                        .fill(CARD)
-                        .stroke(Stroke::new(1.0, BORDER))
-                        .corner_radius(20)
-                        .inner_margin(Margin::same(8))
-                        .show(ui, |ui| {
-                            ui.set_width(card_w - 16.0);
-                            let img = card_w - 16.0;
-                            let (rect, _) =
-                                ui.allocate_exact_size(Vec2::new(img, img), egui::Sense::hover());
-                            let painter = ui.painter().clone();
-                            painter.rect_filled(rect, CornerRadius::same(14), Color32::from_rgb(26, 26, 26));
-                            painter.rect_stroke(
-                                rect,
-                                CornerRadius::same(14),
-                                Stroke::new(1.0, BORDER),
-                                egui::StrokeKind::Inside,
-                            );
-                            if p.image.is_empty() {
-                                painter.text(
-                                    rect.center(),
-                                    Align2::CENTER_CENTER,
-                                    "GAMBAR MENYUSUL",
-                                    mono(8.0),
-                                    Color32::from_rgb(110, 110, 110),
-                                );
-                            } else {
-                                ui.put(
-                                    rect,
-                                    egui::Image::new(p.image.as_str())
-                                        .fit_to_exact_size(Vec2::splat(img))
-                                        .corner_radius(14),
-                                );
-                            }
-                            let hrect = egui::Rect::from_min_size(
-                                egui::pos2(rect.right() - 38.0, rect.top() + 8.0),
-                                Vec2::splat(30.0),
-                            );
-                            let hresp = ui.interact(
-                                hrect,
-                                ui.id().with(("wish", &p.key)),
-                                egui::Sense::click(),
-                            );
-                            let painter = ui.painter().clone();
-                            painter.circle_filled(
-                                hrect.center(),
-                                15.0,
-                                Color32::from_rgba_unmultiplied(0, 0, 0, 150),
-                            );
-                            painter.circle_stroke(
-                                hrect.center(),
-                                15.0,
-                                Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 40)),
-                            );
-                            painter.text(
-                                hrect.center(),
-                                Align2::CENTER_CENTER,
-                                if in_wish { "♥" } else { "♡" },
-                                FontId::new(15.0, FontFamily::Proportional),
-                                if in_wish { DANGER } else { ACCENT3 },
-                            );
-                            if hresp.clicked() {
-                                self.toggle_wishlist(&p.key);
-                            }
-                            ui.add_space(8.0);
-                            ui.label(RichText::new(&p.name).size(12.5).strong().color(TEXT));
-                            ui.add_space(1.0);
-                            let desc: String = p.description.chars().take(64).collect();
-                            ui.label(RichText::new(desc).size(11.0).color(TEXT2));
-                            ui.add_space(5.0);
-                            ui.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 6.0;
-                                Frame::new()
-                                    .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 18))
-                                    .corner_radius(24)
-                                    .inner_margin(Margin::symmetric(7, 2))
-                                    .show(ui, |ui| {
-                                        ui.label(RichText::new(&p.tag).font(mono(8.0)).color(TEXT2));
-                                    });
-                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    ui.label(
-                                        RichText::new(format!("Rp {}", format_rp(p.price)))
-                                            .font(sora(12.5))
-                                            .color(TEXT),
-                                    );
-                                });
-                            });
-                            ui.add_space(7.0);
-                            let bw = ((card_w - 16.0) - 6.0) / 2.0;
-                            ui.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 6.0;
-                                if card_btn(ui, "DETAIL", false, bw, 28.0).clicked() {
-                                    if p.is_custom {
-                                        self.start_checkout(vec![CartItem { key: p.key.clone(), qty: 1 }]);
-                                    } else {
-                                        self.active_product = Some(p.key.clone());
-                                        self.go(Page::Product);
-                                    }
-                                }
-                                let cart_label = if p.is_custom { "REQUEST" } else { "+ KERANJANG" };
-                                if card_btn(ui, cart_label, true, bw, 28.0).clicked() {
-                                    if p.is_custom {
-                                        self.start_checkout(vec![CartItem { key: p.key.clone(), qty: 1 }]);
-                                    } else {
-                                        self.add_to_cart(&p.key);
-                                    }
-                                }
-                            });
-                        });
+                    self.product_card(ui, p, card_w);
                 }
             });
             ui.add_space(12.0);
             i += 2;
         }
+    }
+
+    /// Product card used on the home grid and the wishlist grid (website `.product-card`).
+    pub(crate) fn product_card(&mut self, ui: &mut egui::Ui, p: &Product, card_w: f32) {
+        let in_wish = self.wishlist.contains(&p.key);
+        Frame::new()
+            .fill(CARD)
+            .stroke(Stroke::new(1.0, BORDER))
+            .corner_radius(20)
+            .inner_margin(Margin::same(8))
+            .show(ui, |ui| {
+                ui.set_width(card_w - 16.0);
+                let img = card_w - 16.0;
+                let (rect, _) =
+                    ui.allocate_exact_size(Vec2::new(img, img), egui::Sense::hover());
+                let painter = ui.painter().clone();
+                painter.rect_filled(rect, CornerRadius::same(14), Color32::from_rgb(26, 26, 26));
+                painter.rect_stroke(
+                    rect,
+                    CornerRadius::same(14),
+                    Stroke::new(1.0, BORDER),
+                    egui::StrokeKind::Inside,
+                );
+                if p.image.is_empty() {
+                    painter.text(
+                        rect.center(),
+                        Align2::CENTER_CENTER,
+                        "GAMBAR MENYUSUL",
+                        mono(8.0),
+                        Color32::from_rgb(110, 110, 110),
+                    );
+                } else {
+                    ui.put(
+                        rect,
+                        egui::Image::new(p.image.as_str())
+                            .fit_to_exact_size(Vec2::splat(img))
+                            .corner_radius(14),
+                    );
+                }
+                let hrect = egui::Rect::from_min_size(
+                    egui::pos2(rect.right() - 38.0, rect.top() + 8.0),
+                    Vec2::splat(30.0),
+                );
+                let hresp = ui.interact(
+                    hrect,
+                    ui.id().with(("wish", &p.key)),
+                    egui::Sense::click(),
+                );
+                let painter = ui.painter().clone();
+                painter.circle_filled(
+                    hrect.center(),
+                    15.0,
+                    Color32::from_rgba_unmultiplied(0, 0, 0, 150),
+                );
+                painter.circle_stroke(
+                    hrect.center(),
+                    15.0,
+                    Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 40)),
+                );
+                paint_icon(
+                    &painter,
+                    Icon::Heart,
+                    hrect.shrink(7.0),
+                    if in_wish { DANGER } else { ACCENT3 },
+                );
+                if hresp.clicked() {
+                    self.toggle_wishlist(&p.key);
+                }
+                ui.add_space(8.0);
+                ui.label(RichText::new(&p.name).size(12.5).strong().color(TEXT));
+                ui.add_space(1.0);
+                let desc: String = p.description.chars().take(64).collect();
+                ui.label(RichText::new(desc).size(11.0).color(TEXT2));
+                ui.add_space(5.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    Frame::new()
+                        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 18))
+                        .corner_radius(24)
+                        .inner_margin(Margin::symmetric(7, 2))
+                        .show(ui, |ui| {
+                            ui.label(RichText::new(&p.tag).font(mono(8.0)).color(TEXT2));
+                        });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(
+                            RichText::new(format!("Rp {}", format_rp(p.price)))
+                                .font(sora(12.5))
+                                .color(TEXT),
+                        );
+                    });
+                });
+                ui.add_space(7.0);
+                let bw = ((card_w - 16.0) - 6.0) / 2.0;
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if card_btn(ui, "DETAIL", false, bw, 28.0).clicked() {
+                        if p.is_custom {
+                            self.start_checkout(vec![CartItem { key: p.key.clone(), qty: 1 }]);
+                        } else {
+                            self.active_product = Some(p.key.clone());
+                            self.go(Page::Product);
+                        }
+                    }
+                    let cart_label = if p.is_custom { "REQUEST" } else { "+ KERANJANG" };
+                    if card_btn(ui, cart_label, true, bw, 28.0).clicked() {
+                        if p.is_custom {
+                            self.start_checkout(vec![CartItem { key: p.key.clone(), qty: 1 }]);
+                        } else {
+                            self.add_to_cart(&p.key);
+                        }
+                    }
+                });
+            });
     }
 
     pub(crate) fn page_product(&mut self, ui: &mut egui::Ui) {
@@ -299,7 +303,12 @@ impl App {
         ui.label(RichText::new("Produk yang siap kamu checkout").size(12.5).color(TEXT2));
         ui.add_space(12.0);
         if self.cart.is_empty() {
-            empty_box(ui, "🛒", "KERANJANG KOSONG");
+            empty_box(
+                ui,
+                Icon::Cart,
+                "KERANJANG KOSONG",
+                "Pilih produk di beranda lalu tambahkan ke keranjang.",
+            );
             return;
         }
         let cart = self.cart.clone();
