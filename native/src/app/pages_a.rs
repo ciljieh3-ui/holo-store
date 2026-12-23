@@ -42,7 +42,18 @@ impl App {
         ui.add_space(14.0);
 
         if self.products_loading {
-            ui.label(RichText::new("Memuat produk...").size(13.0).color(TEXT2));
+            let t = ui.ctx().input(|i| i.time) as f32;
+            let cw = ui.available_width();
+            let card_w = ((cw - 12.0) / 2.0).floor();
+            for row in 0..2 {
+                ui.horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = 12.0;
+                    for col in 0..2 {
+                        skeleton_card(ui, card_w, t + (row * 2 + col) as f32 * 0.14);
+                    }
+                });
+                ui.add_space(12.0);
+            }
             return;
         }
         if let Some(err) = self.products_err.clone() {
@@ -78,7 +89,7 @@ impl App {
     /// Product card used on the home grid and the wishlist grid (website `.product-card`).
     pub(crate) fn product_card(&mut self, ui: &mut egui::Ui, p: &Product, card_w: f32) {
         let in_wish = self.wishlist.contains(&p.key);
-        Frame::new()
+        let resp = Frame::new()
             .fill(CARD)
             .stroke(Stroke::new(1.0, BORDER))
             .corner_radius(20)
@@ -132,11 +143,17 @@ impl App {
                     15.0,
                     Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 40)),
                 );
+                let wish_t = ui.ctx().animate_bool_with_time_and_easing(
+                    ui.id().with(("wish_pop", &p.key)),
+                    in_wish,
+                    0.34,
+                    back_out,
+                );
                 paint_icon(
                     &painter,
                     Icon::Heart,
-                    hrect.shrink(7.0),
-                    if in_wish { DANGER } else { ACCENT3 },
+                    hrect.shrink(7.0 - 1.3 * wish_t.max(0.0)),
+                    lerp_color(ACCENT3, DANGER, wish_t.clamp(0.0, 1.0)),
                 );
                 if hresp.clicked() {
                     self.toggle_wishlist(&p.key);
@@ -185,7 +202,15 @@ impl App {
                         }
                     }
                 });
-            });
+            })
+            .response;
+        let hov = ui.ctx().animate_bool_with_time_and_easing(
+            resp.id.with("card_hov"),
+            resp.hovered(),
+            0.20,
+            egui::emath::easing::cubic_out,
+        );
+        paint_hover_ring(ui, resp.rect, 20, hov);
     }
 
     pub(crate) fn page_product(&mut self, ui: &mut egui::Ui) {
