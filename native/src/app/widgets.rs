@@ -821,5 +821,5 @@ pub(crate) fn preview_image(ui: &mut egui::Ui, tex: &egui::TextureHandle, max_w:
     ui.add(
         egui::Image::new((tex.id(), size * scale))
             .corner_radius(10),
-    )
+    );
 }
