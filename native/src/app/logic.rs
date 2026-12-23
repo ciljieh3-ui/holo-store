@@ -71,6 +71,30 @@ impl App {
             search_busy: false,
             search_result: None,
             search_err: String::new(),
+            proof: None,
+            proof_preview: None,
+            proof_err: String::new(),
+            pick_for: None,
+            paid_bebas: saved.paid_bebas,
+            bebas_order: String::new(),
+            bebas_file: None,
+            bebas_preview: None,
+            bebas_notes: String::new(),
+            bebas_msg: String::new(),
+            bebas_msg_bad: false,
+            bebas_sending: false,
+            warna_saved: saved.warna_saved,
+            warna_order: String::new(),
+            warna_type: "senjata".into(),
+            warna_color: "#06b6d4".into(),
+            warna_notes: String::new(),
+            warna_msg: String::new(),
+            warna_msg_bad: false,
+            warna_saving: false,
+            leader_rows: Vec::new(),
+            leader_loading: false,
+            leader_err: String::new(),
+            leader_loaded: false,
             chat_thread: None,
             chat_msgs: Vec::new(),
             chat_input: String::new(),
@@ -82,6 +106,19 @@ impl App {
             music_results: Vec::new(),
             music_busy: false,
             music_err: String::new(),
+            music_current: None,
+            music_engine: None,
+            music_state: MusicState::Idle,
+            music_pos: 0.0,
+            music_dur: 0.0,
+            music_err_play: String::new(),
+            music_lyrics: Vec::new(),
+            music_lyrics_plain: false,
+            music_lyrics_status: String::new(),
+            music_lyrics_open: false,
+            music_lyric_idx: 0,
+            music_scroll_idx: usize::MAX,
+            music_loading_id: String::new(),
             toast: None,
         };
         app.spawn(|| Msg::Products(api::fetch_products()));
@@ -125,6 +162,8 @@ impl App {
             history: self.history.clone(),
             seen_notifs: self.seen_notifs.clone(),
             request_id: self.request_id.clone(),
+            paid_bebas: self.paid_bebas.clone(),
+            warna_saved: self.warna_saved.clone(),
         };
         let _ = std::fs::write(
             self.data_dir.join("state.json"),
@@ -163,8 +202,22 @@ impl App {
         if page == Page::Chat {
             self.open_chat();
         }
-        if page == Page::Wishlist || page == Page::Home {
-            // nothing else to load
+        if page == Page::Testimoni {
+            self.load_leaderboard();
+        }
+        if page == Page::Warna {
+            self.init_warna();
+        }
+        if page == Page::Bebas {
+            self.init_bebas();
+        }
+        if page == Page::Payment {
+            self.proof = None;
+            self.proof_preview = None;
+            self.proof_err.clear();
+        }
+        if page == Page::Music {
+            // keep playing while browsing
         }
     }
 
@@ -320,7 +373,18 @@ impl App {
         if self.pay_busy {
             return;
         }
+        let Some(proof) = self.proof.clone() else {
+            self.proof_err = "Upload bukti pembayaran dulu.".into();
+            self.toast("Upload bukti pembayaran dulu");
+            return;
+        };
+        let email = self.buyer_email.trim().to_string();
+        if email.is_empty() || !email.eq_ignore_ascii_case(&session.email) {
+            self.toast("Gunakan email akun yang sedang login.");
+            return;
+        }
         self.pay_busy = true;
+        self.proof_err.clear();
         let items: Vec<(String, String, u32)> = self
             .checkout
             .iter()
@@ -329,20 +393,71 @@ impl App {
                     .map(|p| (p.slug.clone(), p.name.clone(), c.qty))
             })
             .collect();
+        let has_bebas = self.checkout.iter().any(|c| {
+            Self::product_by_key(&self.products, &c.key)
+                .map(|p| p.is_custom)
+                .unwrap_or(false)
+        });
         let voucher_code = self.voucher.as_ref().map(|v| v.code.clone()).unwrap_or_default();
         let name = session.display_name.clone();
-        let email = self.buyer_email.clone();
         let request_id = self.request_id.clone();
         self.spawn(move || {
-            let res = api::create_order(
-                &session.access_token,
-                &name,
-                &email,
-                method,
-                &request_id,
-                &voucher_code,
-                &items,
-            );
+            let res = (|| -> Result<(OrderInfo, String), String> {
+                let order = api::create_order(
+                    &session.access_token,
+                    &name,
+                    &email,
+                    method,
+                    &request_id,
+                    &voucher_code,
+                    &items,
+                    has_bebas,
+                )?;
+                if order.id.is_empty() {
+                    return Err("Respons server tidak lengkap".into());
+                }
+                let ext = match proof.mime.as_str() {
+                    "image/png" => "png",
+                    "image/webp" => "webp",
+                    _ => "jpg",
+                };
+                let storage_path = format!(
+                    "{}/{}/proof-{}.{}",
+                    session.user_id,
+                    order.id,
+                    rand_part(),
+                    ext
+                );
+                api::upload_object(
+                    "payment-proofs",
+                    &storage_path,
+                    &session.access_token,
+                    &proof.mime,
+                    proof.bytes.clone(),
+                )
+                .map_err(|e| {
+                    format!(
+                        "Pesanan {} tersimpan, tetapi upload bukti gagal: {e}",
+                        order.order_number
+                    )
+                })?;
+                api::insert_payment_submission(
+                    &session.access_token,
+                    &order.id,
+                    &session.user_id,
+                    &storage_path,
+                )
+                .map_err(|e| {
+                    format!(
+                        "Bukti tersimpan, tetapi catatan pembayaran gagal: {e}"
+                    )
+                })?;
+                let note = match api::notify_order(&session.access_token, &order.id) {
+                    Ok(()) => "Pesanan dan bukti pembayaran berhasil dikirim. Menunggu konfirmasi admin.".to_string(),
+                    Err(_) => "Pesanan tersimpan dan bukti pembayaran sudah diunggah. Notifikasi admin belum aktif.".to_string(),
+                };
+                Ok((order, note))
+            })();
             Msg::OrderCreated(res)
         });
     }
@@ -508,7 +623,7 @@ impl App {
                 Msg::OrderCreated(res) => {
                     self.pay_busy = false;
                     match res {
-                        Ok(o) => {
+                        Ok((o, note)) => {
                             let now = api::now_secs();
                             self.history.insert(
                                 0,
@@ -527,30 +642,32 @@ impl App {
                             self.cart.clear();
                             self.request_id = format!("hs-{}-{}", api::now_secs(), rand_part());
                             self.save_state();
-                            self.pending_note = format!(
-                                "Pesanan dibuat. Transfer Rp {} lalu kirim bukti ke admin Telegram {}.",
-                                self.active_order
-                                    .as_ref()
-                                    .map(|o| api::format_rp(o.total))
-                                    .unwrap_or_default(),
-                                ADMIN_TG
-                            );
+                            self.pending_note = note;
                             self.last_poll = Instant::now();
                             self.page = Page::Pending;
                         }
                         Err(e) => {
                             self.pending_note = format!("Pesanan belum berhasil: {e}");
+                            self.proof_err = e.clone();
                             self.toast("Checkout belum berhasil");
                         }
                     }
                 }
                 Msg::OrderStatus(res) => {
                     if let Ok(Some(row)) = res {
+                        let paid = is_paid_status(&row.status);
                         if let Some(o) = &mut self.active_order {
                             o.status = row.status.clone();
                         }
                         if !row.admin_note.is_empty() {
                             self.pending_note = format!("Catatan admin: {}", row.admin_note);
+                        }
+                        if paid {
+                            if let Some(o) = self.active_order.clone() {
+                                if o.has_bebas {
+                                    self.add_paid_bebas(&o.order_number, &o.items_text, o.total);
+                                }
+                            }
                         }
                     }
                 }
@@ -614,7 +731,609 @@ impl App {
                         }
                     }
                 }
+                Msg::BebasSent(res) => {
+                    self.bebas_sending = false;
+                    match res {
+                        Ok(_) => {
+                            self.bebas_file = None;
+                            self.bebas_preview = None;
+                            self.bebas_notes.clear();
+                            self.bebas_msg = "Request berhasil dikirim ke admin melalui chat. Pantau balasan di menu Chat.".into();
+                            self.bebas_msg_bad = false;
+                            self.toast("Request Bebas terkirim");
+                        }
+                        Err(e) => {
+                            self.bebas_msg = format!("Request belum terkirim: {e}. Coba lagi.");
+                            self.bebas_msg_bad = true;
+                        }
+                    }
+                }
+                Msg::WarnaSaved(res) => {
+                    self.warna_saving = false;
+                    match res {
+                        Ok(sent) => {
+                            if let Some(w) = self
+                                .warna_saved
+                                .iter_mut()
+                                .find(|w| w.order_id == self.warna_order)
+                            {
+                                w.sent = sent;
+                            }
+                            self.save_state();
+                            self.warna_msg = if sent {
+                                "Pilihan tersimpan dan diteruskan ke admin. Status: menunggu diproses.".into()
+                            } else {
+                                "Pilihan tersimpan di perangkat kamu. Admin akan memprosesnya; kirim juga lewat Chat CS bila ingin konfirmasi cepat.".into()
+                            };
+                            self.warna_msg_bad = false;
+                            self.toast("Pilihan warna tersimpan");
+                        }
+                        Err(e) => {
+                            self.warna_msg = format!("Pilihan warna belum tersimpan: {e}");
+                            self.warna_msg_bad = true;
+                        }
+                    }
+                }
+                Msg::Leaderboard(res) => {
+                    self.leader_loading = false;
+                    self.leader_loaded = true;
+                    match res {
+                        Ok(rows) => {
+                            self.leader_err.clear();
+                            let month = api::current_month_key();
+                            let mut agg: Vec<LeaderRow> = Vec::new();
+                            for r in rows {
+                                if api::month_key_of_iso(&r.created_at) != month {
+                                    continue;
+                                }
+                                let name = if r.buyer_name.trim().is_empty() {
+                                    "Pelanggan".to_string()
+                                } else {
+                                    r.buyer_name.trim().to_string()
+                                };
+                                if let Some(x) = agg.iter_mut().find(|x| x.name == name) {
+                                    x.total += r.total;
+                                    x.count += 1;
+                                    if r.created_at > x.last {
+                                        x.last = r.created_at.clone();
+                                    }
+                                } else {
+                                    agg.push(LeaderRow {
+                                        name,
+                                        total: r.total,
+                                        count: 1,
+                                        last: r.created_at.clone(),
+                                    });
+                                }
+                            }
+                            agg.sort_by(|a, b| {
+                                b.total
+                                    .cmp(&a.total)
+                                    .then_with(|| b.last.cmp(&a.last))
+                            });
+                            self.leader_rows = agg;
+                        }
+                        Err(e) => {
+                            self.leader_err = e;
+                        }
+                    }
+                }
+                Msg::MusicAudio(res) => {
+                    match res {
+                        Ok((path, dur)) => {
+                            if self
+                                .music_current
+                                .as_ref()
+                                .map(|m| m.id == self.music_loading_id)
+                                .unwrap_or(false)
+                            {
+                                self.music_dur = if dur > 0.0 { dur } else { self.music_dur };
+                                match MusicEngine::load_and_play(&path) {
+                                    Ok(engine) => {
+                                        self.music_engine = Some(engine);
+                                        self.music_state = MusicState::Playing;
+                                        self.music_pos = 0.0;
+                                        self.music_err_play.clear();
+                                    }
+                                    Err(e) => {
+                                        self.music_engine = None;
+                                        self.music_state = MusicState::Error;
+                                        self.music_err_play = e;
+                                    }
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            if self
+                                .music_current
+                                .as_ref()
+                                .map(|m| m.id == self.music_loading_id)
+                                .unwrap_or(false)
+                            {
+                                self.music_engine = None;
+                                self.music_state = MusicState::Error;
+                                self.music_err_play = e;
+                            }
+                        }
+                    }
+                }
+                Msg::Lyrics(res) => {
+                    match res {
+                        Ok((lines, plain)) => {
+                            if !self.music_loading_id.is_empty() {
+                                self.music_lyrics = lines;
+                                self.music_lyrics_plain = plain;
+                                self.music_lyrics_status.clear();
+                                self.music_lyric_idx = 0;
+                            }
+                        }
+                        Err(e) => {
+                            if !self.music_loading_id.is_empty() {
+                                self.music_lyrics.clear();
+                                self.music_lyrics_status = e;
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+pub(crate) fn is_paid_status(status: &str) -> bool {
+    let st = status.to_lowercase();
+    st.contains("paid")
+        || st.contains("success")
+        || st.contains("approve")
+        || st.contains("confirm")
+        || st.contains("complete")
+        || st.contains("processing")
+}
+
+pub(crate) fn is_rejected_status(status: &str) -> bool {
+    let st = status.to_lowercase();
+    st.contains("reject") || st.contains("cancel") || st.contains("refund")
+}
+
+
+impl App {
+    // ───────────── image picker ─────────────
+
+    pub(crate) fn start_pick(&mut self, target: PickTarget) {
+        self.pick_for = Some(target);
+        self.proof_err.clear();
+        platform::pick_image();
+    }
+
+    pub(crate) fn poll_picker(&mut self) {
+        if self.pick_for.is_none() {
+            return;
+        }
+        let Some(outcome) = platform::take_picked() else {
+            return;
+        };
+        let target = self.pick_for.take();
+        match outcome {
+            PickOutcome::Picked { path, name } => {
+                let res = Self::load_picked(&path, &name);
+                let _ = std::fs::remove_file(&path);
+                match (target, res) {
+                    (Some(t), Ok(file)) => {
+                        let preview = self.make_preview(&file.bytes);
+                        match t {
+                            PickTarget::Proof => {
+                                self.proof = Some(file);
+                                self.proof_preview = preview;
+                                self.proof_err.clear();
+                            }
+                            PickTarget::Bebas => {
+                                self.bebas_file = Some(file);
+                                self.bebas_preview = preview;
+                                self.bebas_msg.clear();
+                                self.bebas_msg_bad = false;
+                            }
+                        }
+                    }
+                    (Some(PickTarget::Proof), Err(e)) => self.proof_err = e,
+                    (Some(PickTarget::Bebas), Err(e)) => {
+                        self.bebas_msg = e;
+                        self.bebas_msg_bad = true;
+                    }
+                    _ => {}
+                }
+            }
+            PickOutcome::Cancelled => {}
+            PickOutcome::Error(e) => match target {
+                Some(PickTarget::Proof) => self.proof_err = format!("Gagal memilih gambar: {e}"),
+                Some(PickTarget::Bebas) => {
+                    self.bebas_msg = format!("Gagal memilih gambar: {e}");
+                    self.bebas_msg_bad = true;
+                }
+                None => {}
+            },
+        }
+    }
+
+    fn load_picked(path: &str, name: &str) -> Result<PickedFile, String> {
+        let meta = std::fs::metadata(path).map_err(|e| format!("File tidak bisa dibaca: {e}"))?;
+        if meta.len() > 5 * 1024 * 1024 {
+            return Err("Ukuran gambar maksimal 5 MB.".into());
+        }
+        let bytes = std::fs::read(path).map_err(|e| format!("File tidak bisa dibaca: {e}"))?;
+        let fmt = image::guess_format(&bytes)
+            .map_err(|_| "Gunakan gambar JPG, PNG, atau WEBP.".to_string())?;
+        let mime = match fmt {
+            image::ImageFormat::Jpeg => "image/jpeg",
+            image::ImageFormat::Png => "image/png",
+            image::ImageFormat::WebP => "image/webp",
+            _ => return Err("Gunakan gambar JPG, PNG, atau WEBP.".into()),
+        };
+        Ok(PickedFile {
+            name: name.to_string(),
+            size: bytes.len() as u64,
+            mime: mime.to_string(),
+            bytes,
+        })
+    }
+
+    fn make_preview(&self, bytes: &[u8]) -> Option<egui::TextureHandle> {
+        let img = image::load_from_memory(bytes).ok()?;
+        let img = img.thumbnail(640, 640).to_rgba8();
+        let size = [img.width() as usize, img.height() as usize];
+        let color = egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw());
+        Some(self.ctx.load_texture(
+            format!("picked-{}", api::now_secs()),
+            color,
+            egui::TextureOptions::LINEAR,
+        ))
+    }
+
+    // ───────────── paid Bebas Request tracking ─────────────
+
+    pub(crate) fn add_paid_bebas(&mut self, order_id: &str, items_text: &str, total: i64) {
+        if order_id.is_empty() {
+            return;
+        }
+        if self.paid_bebas.iter().any(|p| p.order_id == order_id) {
+            return;
+        }
+        self.paid_bebas.insert(
+            0,
+            PaidBebas {
+                order_id: order_id.to_string(),
+                items_text: items_text.to_string(),
+                total,
+            },
+        );
+        self.paid_bebas.truncate(20);
+        self.save_state();
+    }
+
+    // ───────────── Top Pembeli ─────────────
+
+    pub(crate) fn load_leaderboard(&mut self) {
+        let Some(token) = self.token() else {
+            self.leader_rows.clear();
+            self.leader_loaded = true;
+            self.leader_err.clear();
+            return;
+        };
+        if self.leader_loading {
+            return;
+        }
+        self.leader_loading = true;
+        self.leader_err.clear();
+        self.spawn(move || Msg::Leaderboard(api::fetch_my_verified_orders(&token)));
+    }
+
+    // ───────────── Request Warna / Formulir Bebas ─────────────
+
+    pub(crate) fn init_warna(&mut self) {
+        if self.warna_order.is_empty()
+            || !self.paid_bebas.iter().any(|p| p.order_id == self.warna_order)
+        {
+            self.warna_order = self
+                .paid_bebas
+                .first()
+                .map(|p| p.order_id.clone())
+                .unwrap_or_default();
+        }
+        if let Some(saved) = self
+            .warna_saved
+            .iter()
+            .find(|w| w.order_id == self.warna_order)
+            .cloned()
+        {
+            if saved.product_type == "senjata" || saved.product_type == "fullbody" {
+                self.warna_type = saved.product_type.clone();
+            }
+            if !saved.color_hex.is_empty() {
+                self.warna_color = saved.color_hex.clone();
+            }
+            self.warna_notes = saved.notes.clone();
+        }
+        self.warna_msg.clear();
+        self.warna_msg_bad = false;
+    }
+
+    pub(crate) fn init_bebas(&mut self) {
+        if self.bebas_order.is_empty()
+            || !self.paid_bebas.iter().any(|p| p.order_id == self.bebas_order)
+        {
+            self.bebas_order = self
+                .paid_bebas
+                .first()
+                .map(|p| p.order_id.clone())
+                .unwrap_or_default();
+        }
+        self.bebas_msg.clear();
+        self.bebas_msg_bad = false;
+    }
+
+    pub(crate) fn submit_bebas(&mut self) {
+        let Some(session) = self.session.clone() else {
+            self.open_auth(AuthMode::Login);
+            return;
+        };
+        if self.bebas_sending {
+            return;
+        }
+        let Some(file) = self.bebas_file.clone() else {
+            self.bebas_msg = "Pilih gambar referensi terlebih dahulu.".into();
+            self.bebas_msg_bad = true;
+            return;
+        };
+        self.bebas_sending = true;
+        self.bebas_msg = "Mengirim request ke admin...".into();
+        self.bebas_msg_bad = false;
+        let name = self.display_name();
+        let notes = {
+            let n = self.bebas_notes.trim();
+            if n.is_empty() {
+                "Tidak ada catatan tambahan.".to_string()
+            } else {
+                n.chars().take(500).collect::<String>()
+            }
+        };
+        self.spawn(move || {
+            let res = (|| -> Result<bool, String> {
+                let thread = match session_thread(&session, &name) {
+                    Ok(t) => t,
+                    Err(e) => return Err(e),
+                };
+                let ext = match file.mime.as_str() {
+                    "image/png" => "png",
+                    "image/webp" => "webp",
+                    _ => "jpg",
+                };
+                let path = format!(
+                    "{}/{}/request-{}{}.{}",
+                    session.user_id,
+                    thread,
+                    rand_part(),
+                    rand_part(),
+                    ext
+                );
+                api::upload_object(
+                    "chat-attachments",
+                    &path,
+                    &session.access_token,
+                    &file.mime,
+                    file.bytes.clone(),
+                )?;
+                let body = format!(
+                    "REQUEST BEBAS HOLOSTORE\n\nSaya mengirim gambar referensi untuk request custom.\nCatatan: {notes}"
+                );
+                api::send_chat_with_image(
+                    &session.access_token,
+                    &thread,
+                    &session.user_id,
+                    &body,
+                    Some(&path),
+                )?;
+                Ok(true)
+            })();
+            Msg::BebasSent(res)
+        });
+    }
+
+    pub(crate) fn save_warna(&mut self) {
+        let Some(session) = self.session.clone() else {
+            self.open_auth(AuthMode::Login);
+            return;
+        };
+        if self.warna_saving {
+            return;
+        }
+        if self.warna_order.is_empty() {
+            self.warna_msg = "Belum ada pesanan Bebas Request yang lunas.".into();
+            self.warna_msg_bad = true;
+            return;
+        }
+        let color = warna_color_info(&self.warna_color);
+        let type_label = if self.warna_type == "fullbody" {
+            "Holo Full Body"
+        } else {
+            "Holo Senjata"
+        };
+        let notes: String = self.warna_notes.trim().chars().take(300).collect();
+        let saved = WarnaSaved {
+            order_id: self.warna_order.clone(),
+            product_type: self.warna_type.clone(),
+            color_hex: color.hex.to_string(),
+            color_name: color.name.to_string(),
+            notes: notes.clone(),
+            sent: false,
+        };
+        if let Some(w) = self
+            .warna_saved
+            .iter_mut()
+            .find(|w| w.order_id == saved.order_id)
+        {
+            *w = saved.clone();
+        } else {
+            self.warna_saved.push(saved);
+        }
+        self.save_state();
+        self.warna_saving = true;
+        self.warna_msg = "Menyimpan pilihan...".into();
+        self.warna_msg_bad = false;
+        let order_id = self.warna_order.clone();
+        let ptype = self.warna_type.clone();
+        let name = self.display_name();
+        self.spawn(move || {
+            let res = (|| -> Result<bool, String> {
+                let mut sent = false;
+                if api::upsert_warna_request(
+                    &session.access_token,
+                    &order_id,
+                    &session.user_id,
+                    &ptype,
+                    color.name,
+                    color.hex,
+                    &notes,
+                )
+                .is_ok()
+                {
+                    sent = true;
+                }
+                if let Ok(thread) = session_thread(&session, &name) {
+                    let body = format!(
+                        "REQUEST WARNA HOLOSTORE\n\nOrder: {order_id}\nJenis: {type_label}\nWarna: {} ({}){}\n\nPilihan dikirim dari tab Request Warna.",
+                        color.name,
+                        color.hex,
+                        if notes.is_empty() {
+                            String::new()
+                        } else {
+                            format!("\nCatatan: {notes}")
+                        }
+                    );
+                    if api::send_chat_with_image(
+                        &session.access_token,
+                        &thread,
+                        &session.user_id,
+                        &body,
+                        None,
+                    )
+                    .is_ok()
+                    {
+                        sent = true;
+                    }
+                }
+                Ok(sent)
+            })();
+            Msg::WarnaSaved(res)
+        });
+    }
+
+    // ───────────── Music player + synced lyrics (like Square) ─────────────
+
+    pub(crate) fn music_play(&mut self, item: MusicItem) {
+        if let Some(old) = self.music_engine.take() {
+            old.stop();
+        }
+        self.music_loading_id = item.id.clone();
+        self.music_current = Some(item.clone());
+        self.music_state = MusicState::Loading;
+        self.music_err_play.clear();
+        self.music_pos = 0.0;
+        self.music_dur = 0.0;
+        self.music_lyric_idx = 0;
+        self.music_scroll_idx = usize::MAX;
+        self.music_lyrics.clear();
+        self.music_lyrics_plain = false;
+        self.music_lyrics_status = "Memuat lirik...".into();
+        self.music_lyrics_open = true;
+        let dir = self.data_dir.join("music");
+        let id = item.id.clone();
+        let title = item.title.clone();
+        let channel = item.channel.clone();
+        self.spawn(move || {
+            let dest = dir.join(format!("{id}.m4a"));
+            let res = api::download_music_audio(&id, &dest)
+                .map(|dur| (dest.to_string_lossy().to_string(), dur));
+            Msg::MusicAudio(res)
+        });
+        self.spawn(move || Msg::Lyrics(api::fetch_lyrics(&title, &channel)));
+    }
+
+    pub(crate) fn music_toggle(&mut self) {
+        match self.music_state {
+            MusicState::Playing => {
+                if let Some(e) = &self.music_engine {
+                    e.pause();
+                }
+                self.music_state = MusicState::Paused;
+            }
+            MusicState::Paused => {
+                if let Some(e) = &self.music_engine {
+                    e.resume();
+                }
+                self.music_state = MusicState::Playing;
+            }
+            MusicState::Error | MusicState::Idle => {
+                if let Some(cur) = self.music_current.clone() {
+                    self.music_play(cur);
+                }
+            }
+            MusicState::Loading => {}
+        }
+    }
+
+    pub(crate) fn music_seek(&mut self, secs: f64) {
+        let secs = secs.clamp(0.0, self.music_dur.max(0.0));
+        if let Some(e) = &self.music_engine {
+            e.seek(secs);
+        }
+        self.music_pos = secs;
+    }
+
+    pub(crate) fn music_step(&mut self, delta: i32) {
+        let Some(cur) = &self.music_current else {
+            return;
+        };
+        let Some(idx) = self.music_results.iter().position(|m| m.id == cur.id) else {
+            return;
+        };
+        let len = self.music_results.len() as i32;
+        if len == 0 {
+            return;
+        }
+        let next = (idx as i32 + delta).rem_euclid(len) as usize;
+        let item = self.music_results[next].clone();
+        self.music_play(item);
+    }
+
+    pub(crate) fn tick_music(&mut self) {
+        if self.music_state == MusicState::Playing {
+            let (pos, finished) = match &self.music_engine {
+                Some(e) => (e.position(), e.finished()),
+                None => (0.0, false),
+            };
+            self.music_pos = if self.music_dur > 0.0 {
+                pos.min(self.music_dur)
+            } else {
+                pos
+            };
+            if finished {
+                self.music_step(1);
+            }
+        }
+        if !self.music_lyrics.is_empty() {
+            let t = self.music_pos;
+            let mut idx = 0usize;
+            for (i, l) in self.music_lyrics.iter().enumerate() {
+                if l.t <= t {
+                    idx = i;
+                } else {
+                    break;
+                }
+            }
+            self.music_lyric_idx = idx;
+        }
+    }
+}
+
+fn session_thread(session: &Session, name: &str) -> Result<String, String> {
+    api::chat_thread(&session.access_token, &session.user_id, name)
 }
