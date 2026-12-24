@@ -1,6 +1,6 @@
 [package]
 name = "holostore-native"
-version = "0.3.3"
+version = "0.3.4"
 edition = "2021"
 description = "HoloStore — native Android app (Rust + egui)"
 publish = false
@@ -46,6 +46,12 @@ panic = "abort"
 package = "id.ciljieh.holostore"
 label = "HoloStore"
 build_targets = ["aarch64-linux-android", "armv7-linux-androideabi"]
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.ACCESS_NETWORK_STATE"
 
 [package.metadata.android.sdk]
 min_sdk_version = 26
